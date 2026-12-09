@@ -1,0 +1,1251 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7f7f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="data:," />
+    <title>Minimalist Personal Gym &amp; Habit Tracker App</title>
+    <style>
+      :root {
+        --bg: #f7f7f9;
+        --card: #ffffff;
+        --card-2: #f2f2f7;
+        --text: #1c1c1e;
+        --text-2: #6e6e73;
+        --text-3: #aeaeb2;
+        --sep: rgba(60, 60, 67, 0.12);
+        --green: #34c759;
+        --green-dark: #248a3d;
+        --green-soft: rgba(52, 199, 89, 0.14);
+        --red: #ff3b30;
+        --cell-0: #ebedf0;
+        --cell-1: #9be9a8;
+        --cell-2: #40c463;
+        --cell-3: #30a14e;
+        --cell-4: #216e39;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 8px 24px rgba(0, 0, 0, 0.04);
+        --nav-bg: rgba(255, 255, 255, 0.82);
+        --radius: 20px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #000000;
+          --card: #1c1c1e;
+          --card-2: #2c2c2e;
+          --text: #f5f5f7;
+          --text-2: #a1a1a6;
+          --text-3: #636366;
+          --sep: rgba(84, 84, 88, 0.45);
+          --green: #30d158;
+          --green-dark: #30d158;
+          --green-soft: rgba(48, 209, 88, 0.16);
+          --cell-0: #21262d;
+          --cell-1: #0e4429;
+          --cell-2: #006d32;
+          --cell-3: #26a641;
+          --cell-4: #39d353;
+          --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.3);
+          --nav-bg: rgba(20, 20, 22, 0.82);
+        }
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 16px;
+        line-height: 1.45;
+        padding-bottom: calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      button { font-family: inherit; cursor: pointer; }
+      input, select, textarea { font-family: inherit; font-size: 16px; color: var(--text); }
+      .wrap { max-width: 680px; margin: 0 auto; padding: 20px 16px 8px; }
+      @media (min-width: 900px) { .wrap { max-width: 760px; padding-top: 32px; } }
+
+      /* ---------- Header / profile switch ---------- */
+      .date-line { color: var(--text-2); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+      h1.greeting { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0 4px; }
+      .motto { color: var(--text-2); font-size: 15px; margin: 0 0 16px; }
+      .switcher {
+        display: flex; background: var(--card-2); border-radius: 12px; padding: 3px; gap: 3px; margin: 14px 0 20px;
+      }
+      .switcher button {
+        flex: 1; border: 0; background: transparent; border-radius: 9px; padding: 8px 4px;
+        font-size: 15px; font-weight: 600; color: var(--text-2); transition: all 0.2s ease; min-height: 40px;
+      }
+      .switcher button.active { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+
+      /* ---------- Cards ---------- */
+      .card {
+        background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+        padding: 18px; margin-bottom: 14px;
+      }
+      .card h2 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+      .card .sub { color: var(--text-2); font-size: 13px; margin-top: 2px; }
+      .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+      .section-label { font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-2); margin: 22px 4px 10px; }
+
+      /* ---------- Progress ring & bars ---------- */
+      .ring-wrap { position: relative; width: 64px; height: 64px; flex: none; }
+      .ring-wrap svg { transform: rotate(-90deg); }
+      .ring-bg { stroke: var(--card-2); }
+      .ring-fg { stroke: var(--green); transition: stroke-dashoffset 0.5s ease; }
+      .ring-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
+      .bar { height: 8px; border-radius: 99px; background: var(--card-2); overflow: hidden; }
+      .bar > div { height: 100%; background: var(--green); border-radius: 99px; transition: width 0.4s ease; }
+
+      /* ---------- Check rows ---------- */
+      .check-row {
+        display: flex; align-items: center; gap: 12px; padding: 10px 0;
+        border-bottom: 1px solid var(--sep);
+      }
+      .check-row:last-child { border-bottom: 0; }
+      .check-btn {
+        width: 28px; height: 28px; min-height: 28px; border-radius: 50%; flex: none;
+        border: 2px solid var(--text-3); background: transparent; color: #fff;
+        display: flex; align-items: center; justify-content: center; padding: 0;
+        transition: all 0.18s ease;
+      }
+      .check-btn svg { width: 15px; height: 15px; opacity: 0; transform: scale(0.5); transition: all 0.18s ease; }
+      .check-btn.done { background: var(--green); border-color: var(--green); }
+      .check-btn.done svg { opacity: 1; transform: scale(1); }
+      .check-main { flex: 1; min-width: 0; }
+      .check-name { font-weight: 600; font-size: 15px; }
+      .check-name.done { color: var(--text-3); text-decoration: line-through; }
+      .check-meta { color: var(--text-2); font-size: 13px; }
+      .weight-input {
+        width: 76px; border: 1px solid var(--sep); background: var(--card-2); border-radius: 9px;
+        padding: 6px 8px; text-align: center; font-size: 14px; min-height: 36px;
+      }
+      .weight-input::placeholder { color: var(--text-3); }
+
+      /* ---------- Buttons ---------- */
+      .btn {
+        border: 0; border-radius: 12px; padding: 10px 16px; font-size: 15px; font-weight: 600;
+        background: var(--card-2); color: var(--text); min-height: 44px;
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px; transition: opacity 0.15s ease, transform 0.1s ease;
+      }
+      .btn:active { transform: scale(0.97); }
+      .btn.primary { background: var(--green); color: #fff; }
+      .btn.primary.done-state { background: var(--card-2); color: var(--green-dark); }
+      .btn.danger { background: rgba(255, 59, 48, 0.1); color: var(--red); }
+      .btn.block { width: 100%; }
+      .btn.small { min-height: 36px; padding: 6px 12px; font-size: 14px; border-radius: 10px; }
+      .icon-btn {
+        border: 0; background: var(--card-2); color: var(--text-2); width: 36px; height: 36px; min-height: 36px;
+        border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; padding: 0;
+      }
+      .icon-btn svg { width: 17px; height: 17px; }
+      .icon-btn.danger { color: var(--red); background: rgba(255,59,48,0.08); }
+
+      /* ---------- Stat tiles ---------- */
+      .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      @media (min-width: 560px) { .stat-grid { grid-template-columns: repeat(4, 1fr); } .stat-grid.three { grid-template-columns: repeat(3, 1fr); } }
+      .stat { background: var(--card-2); border-radius: 14px; padding: 12px 14px; }
+      .stat .num { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+      .stat .lbl { color: var(--text-2); font-size: 12px; font-weight: 600; margin-top: 2px; }
+      .week-bars { display: flex; align-items: flex-end; gap: 8px; height: 74px; margin-top: 6px; }
+      .week-bars .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+      .week-bars .track { width: 100%; max-width: 30px; height: 52px; background: var(--card-2); border-radius: 7px; display: flex; align-items: flex-end; overflow: hidden; }
+      .week-bars .fill { width: 100%; background: var(--green); border-radius: 7px; transition: height 0.4s ease; }
+      .week-bars .dlbl { font-size: 11px; color: var(--text-2); font-weight: 600; }
+
+      /* ---------- Rest day ---------- */
+      .rest-badge {
+        display: flex; align-items: center; gap: 14px; padding: 6px 0 2px;
+      }
+      .rest-icon {
+        width: 52px; height: 52px; border-radius: 16px; background: var(--green-soft); color: var(--green-dark);
+        display: flex; align-items: center; justify-content: center; flex: none;
+      }
+      .rest-icon svg { width: 26px; height: 26px; }
+      .rest-badge .big { font-size: 19px; font-weight: 800; letter-spacing: 0.06em; }
+      .rest-badge .small { color: var(--text-2); font-size: 14px; }
+
+      /* ---------- Week planner ---------- */
+      .day-card { cursor: pointer; transition: transform 0.12s ease; }
+      .day-card:active { transform: scale(0.99); }
+      .day-card .dow { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-2); }
+      .day-card.today { outline: 2px solid var(--green); outline-offset: -2px; }
+      .pill {
+        display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700;
+        padding: 4px 10px; border-radius: 99px; background: var(--card-2); color: var(--text-2);
+      }
+      .pill.green { background: var(--green-soft); color: var(--green-dark); }
+      .pill.today-pill { background: var(--green); color: #fff; }
+
+      /* ---------- Contribution graph ---------- */
+      .graph-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; scrollbar-width: thin; }
+      .graph { display: grid; grid-template-rows: 14px repeat(7, 1fr); grid-auto-flow: column; gap: 3px; min-width: 720px; }
+      .graph .m-label { font-size: 10px; color: var(--text-2); align-self: end; white-space: nowrap; }
+      .graph .w-label { font-size: 10px; color: var(--text-2); display: flex; align-items: center; }
+      .cell {
+        aspect-ratio: 1; border-radius: 2.5px; background: var(--cell-0); border: 0; padding: 0; min-height: 0;
+        width: 100%; cursor: pointer;
+      }
+      .cell.l1 { background: var(--cell-1); } .cell.l2 { background: var(--cell-2); }
+      .cell.l3 { background: var(--cell-3); } .cell.l4 { background: var(--cell-4); }
+      .cell.future { opacity: 0.35; cursor: default; }
+      .cell.selected { outline: 2px solid var(--text); outline-offset: 1px; }
+      .legend { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-2); justify-content: flex-end; margin-top: 10px; }
+      .legend .cell { width: 11px; height: 11px; cursor: default; }
+      .seg { display: flex; background: var(--card-2); border-radius: 10px; padding: 3px; gap: 3px; }
+      .seg button { flex: 1; border: 0; background: transparent; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text-2); min-height: 34px; padding: 5px 10px; }
+      .seg button.active { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+
+      /* ---------- Calendar ---------- */
+      .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+      .cal-head .mname { font-weight: 700; font-size: 16px; }
+      .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+      .cal-dow { text-align: center; font-size: 11px; font-weight: 700; color: var(--text-3); padding: 4px 0; }
+      .cal-day {
+        aspect-ratio: 1; border: 0; border-radius: 10px; background: var(--card-2); color: var(--text);
+        font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center;
+        position: relative; min-height: 0; padding: 0; width: 100%;
+      }
+      .cal-day.l1 { background: var(--cell-1); } .cal-day.l2 { background: var(--cell-2); color: #fff; }
+      .cal-day.l3 { background: var(--cell-3); color: #fff; } .cal-day.l4 { background: var(--cell-4); color: #fff; }
+      .cal-day.other { opacity: 0.3; }
+      .cal-day.today { outline: 2px solid var(--green); outline-offset: -2px; }
+      .cal-day.selected { outline: 2px solid var(--text); outline-offset: -2px; }
+
+      /* ---------- Forms ---------- */
+      .field { margin-bottom: 14px; }
+      .field label { display: block; font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
+      .field input[type="text"], .field input[type="time"], .field input[type="number"], .field textarea, .field select {
+        width: 100%; border: 1px solid var(--sep); background: var(--card-2); border-radius: 11px; padding: 10px 12px;
+      }
+      .field textarea { resize: vertical; min-height: 60px; }
+      .ex-edit { background: var(--card-2); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+      .ex-edit .row1 { display: flex; gap: 8px; align-items: center; }
+      .ex-edit input { border: 1px solid var(--sep); background: var(--card); border-radius: 9px; padding: 8px 10px; min-height: 38px; }
+      .ex-edit .grow { flex: 1; min-width: 0; }
+      .ex-edit .mini { width: 62px; text-align: center; }
+      .ex-edit .row2 { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+      .ex-edit .lbl { font-size: 11px; color: var(--text-2); font-weight: 600; }
+      .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--sep); }
+      .toggle-row:last-child { border-bottom: 0; }
+      .switch { position: relative; width: 52px; height: 32px; flex: none; }
+      .switch input { opacity: 0; width: 100%; height: 100%; position: absolute; margin: 0; cursor: pointer; }
+      .switch .track { position: absolute; inset: 0; background: var(--card-2); border-radius: 99px; transition: background 0.2s; pointer-events: none; border: 1px solid var(--sep); }
+      .switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.25); transition: transform 0.2s; }
+      .switch input:checked + .track { background: var(--green); border-color: var(--green); }
+      .switch input:checked + .track::after { transform: translateX(20px); }
+      .dow-picker { display: flex; gap: 6px; flex-wrap: wrap; }
+      .dow-picker button {
+        width: 40px; height: 40px; min-height: 40px; border-radius: 50%; border: 1px solid var(--sep);
+        background: var(--card-2); color: var(--text-2); font-weight: 700; font-size: 13px; padding: 0;
+      }
+      .dow-picker button.on { background: var(--green); border-color: var(--green); color: #fff; }
+
+      /* ---------- Bottom nav ---------- */
+      nav.tabbar {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+        background: var(--nav-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+        border-top: 1px solid var(--sep);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .tabbar-inner { max-width: 680px; margin: 0 auto; display: flex; }
+      .tabbar button {
+        flex: 1; border: 0; background: transparent; color: var(--text-3); padding: 8px 0 6px;
+        display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; min-height: 56px;
+      }
+      .tabbar button svg { width: 24px; height: 24px; }
+      .tabbar button.active { color: var(--green-dark); }
+      @media (prefers-color-scheme: dark) { .tabbar button.active { color: var(--green); } }
+
+      /* ---------- Sheet / modal ---------- */
+      .overlay {
+        position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 60;
+        display: none; align-items: flex-end; justify-content: center;
+      }
+      .overlay.open { display: flex; }
+      .sheet {
+        background: var(--bg); width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto;
+        border-radius: 24px 24px 0 0; padding: 10px 16px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        animation: slideUp 0.28s cubic-bezier(0.32, 0.72, 0.35, 1);
+      }
+      @media (min-width: 700px) { .overlay { align-items: center; } .sheet { border-radius: 24px; max-height: 88vh; } }
+      @keyframes slideUp { from { transform: translateY(30px); opacity: 0.4; } to { transform: translateY(0); opacity: 1; } }
+      .grab { width: 38px; height: 5px; border-radius: 99px; background: var(--text-3); opacity: 0.5; margin: 4px auto 14px; }
+      .sheet h2 { font-size: 21px; font-weight: 800; margin: 0 0 4px; letter-spacing: -0.01em; }
+      .sheet .sub { color: var(--text-2); font-size: 14px; margin-bottom: 14px; }
+
+      .banner {
+        display: flex; gap: 10px; align-items: flex-start; background: var(--green-soft);
+        border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px;
+      }
+      .banner svg { width: 20px; height: 20px; flex: none; color: var(--green-dark); margin-top: 1px; }
+      .banner.warn { background: rgba(255, 149, 0, 0.13); }
+      .banner.warn svg { color: #b25e00; }
+      @media (prefers-color-scheme: dark) { .banner.warn svg { color: #ff9f0a; } }
+      .empty { text-align: center; color: var(--text-2); padding: 22px 10px; font-size: 14px; }
+      .hist-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--sep); cursor: pointer; width: 100%; background: none; border-top: 0; border-left: 0; border-right: 0; text-align: left; color: var(--text); }
+      .hist-row:last-child { border-bottom: 0; }
+      .toast {
+        position: fixed; left: 50%; bottom: calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translateX(-50%) translateY(16px); background: var(--text); color: var(--bg);
+        padding: 10px 18px; border-radius: 99px; font-size: 14px; font-weight: 600; opacity: 0;
+        pointer-events: none; transition: all 0.25s ease; z-index: 80; white-space: nowrap;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      .view { display: none; }
+      .view.active { display: block; animation: fadeIn 0.2s ease; }
+      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+      .detail-list { font-size: 14px; }
+      .detail-list li { margin-bottom: 5px; }
+      .muted { color: var(--text-2); }
+      .small-note { font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="date-line" id="dateLine"></div>
+        <h1 class="greeting" id="greeting"></h1>
+        <p class="motto" id="motto"></p>
+        <div class="switcher" id="profileSwitcher" role="tablist" aria-label="Switch profile"></div>
+      </header>
+
+      <main>
+        <section class="view" id="view-home"></section>
+        <section class="view" id="view-workouts"></section>
+        <section class="view" id="view-habits"></section>
+        <section class="view" id="view-profile"></section>
+      </main>
+    </div>
+
+    <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
+    <div class="toast" id="toast"></div>
+    <input type="file" id="importFile" accept="application/json,.json" hidden />
+
+    <nav class="tabbar" aria-label="Main">
+      <div class="tabbar-inner">
+        <button data-tab="home" class="active" aria-label="Home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+          Home
+        </button>
+        <button data-tab="workouts" aria-label="Workouts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.4 14.4 9.6 9.6"/><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l1.767-1.768a2 2 0 1 1 2.828 2.829z"/><path d="m21.5 21.5-1.4-1.4"/><path d="M3.9 3.9 2.5 2.5"/><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1 2.828-2.829l2.475-2.475a2 2 0 1 1 2.829 2.829l1.767 1.768a2 2 0 1 1 2.829 2.828z"/></svg>
+          Workouts
+        </button>
+        <button data-tab="habits" aria-label="Habits">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Habits
+        </button>
+        <button data-tab="profile" aria-label="Profile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Profile
+        </button>
+      </div>
+    </nav>
+
+    <script>
+      "use strict";
+      /* ================= Data model =================
+         state = {
+           active: "manuel" | "partner",
+           profiles: { manuel: Profile, partner: Profile }
+         }
+         Profile = {
+           name,
+           schedule: [Day x7]            // index 0 = Monday
+           Day = { name, rest, exercises: [{id,name,sets,reps,notes}] }
+           dayLogs: { "YYYY-MM-DD": { done:{exId:true}, weights:{exId:""}, workoutDone, notes,
+                                      snapshot:{name, exercises:[...] } } }
+           habits: [{id, name, days:[0..6]}]   // 0 = Monday
+           habitLog: { "YYYY-MM-DD": { habitId: true } }
+           creatine: { enabled, time:"HH:MM", log:{ "YYYY-MM-DD": true }, lastNotified }
+         }
+      */
+      var STORE_KEY = "duo-fitness-tracker-v1";
+      var DOW = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+      var DOW_S = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+      var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      var MONTHS_S = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      var uidc = 0;
+      function uid() { uidc++; return "id" + Date.now().toString(36) + uidc.toString(36) + Math.floor(Math.random()*1e6).toString(36); }
+
+      function ex(name, sets, reps, notes) { return { id: uid(), name: name, sets: sets, reps: reps, notes: notes || "" }; }
+      function day(name, rest, exercises) { return { name: name, rest: !!rest, exercises: exercises || [] }; }
+
+      function defaultHabits() {
+        return ["Go to the gym","Take creatine","Drink enough water","Reach daily protein target","Sleep 8 hours","Stretch / mobility"]
+          .map(function(n){ return { id: uid(), name: n, days: [0,1,2,3,4,5,6] }; });
+      }
+      function defaultProfile(name, split) {
+        return {
+          name: name,
+          schedule: split,
+          dayLogs: {},
+          habits: defaultHabits(),
+          habitLog: {},
+          creatine: { enabled: true, time: "09:00", log: {}, lastNotified: "" }
+        };
+      }
+      function manuelSplit() {
+        return [
+          day("Chest & Triceps", false, [ex("Bench Press",3,"8-10"), ex("Incline Dumbbell Press",3,"10-12"), ex("Cable Flyes",3,"12"), ex("Tricep Pushdowns",3,"12"), ex("Overhead Tricep Extensions",3,"12")]),
+          day("Back & Biceps", false, [ex("Deadlift",3,"5"), ex("Lat Pulldown",3,"10-12"), ex("Seated Cable Row",3,"10-12"), ex("Barbell Curl",3,"10"), ex("Hammer Curls",3,"12")]),
+          day("Rest", true, []),
+          day("Legs", false, [ex("Back Squat",4,"6-8"), ex("Leg Press",3,"10-12"), ex("Romanian Deadlift",3,"10"), ex("Leg Curl",3,"12"), ex("Standing Calf Raises",4,"15")]),
+          day("Shoulders & Arms", false, [ex("Overhead Press",3,"8-10"), ex("Lateral Raises",3,"12-15"), ex("Rear Delt Flyes",3,"12"), ex("Incline Curl",3,"10"), ex("Rope Pushdowns",3,"12")]),
+          day("Rest", true, []),
+          day("Rest", true, [])
+        ];
+      }
+      function partnerSplit() {
+        return [
+          day("Full Body", false, [ex("Goblet Squat",3,"10-12"), ex("Dumbbell Bench Press",3,"10"), ex("One-Arm Dumbbell Row",3,"10 each side"), ex("Glute Bridge",3,"12-15")]),
+          day("Rest", true, []),
+          day("Lower Body", false, [ex("Hip Thrust",4,"8-10"), ex("Leg Press",3,"10-12"), ex("Walking Lunges",3,"10 each leg"), ex("Leg Curl",3,"12")]),
+          day("Rest", true, []),
+          day("Upper Body", false, [ex("Lat Pulldown",3,"10-12"), ex("Shoulder Press",3,"10"), ex("Cable Row",3,"12"), ex("Bicep Curls",3,"12"), ex("Tricep Pushdowns",3,"12")]),
+          day("Mobility & Core", false, [ex("Plank",3,"45 sec"), ex("Dead Bug",3,"10 each side"), ex("Full-body stretch",1,"10 min")]),
+          day("Rest", true, [])
+        ];
+      }
+      function defaultState() {
+        return {
+          active: "manuel",
+          profiles: {
+            manuel: defaultProfile("Manuel", manuelSplit()),
+            partner: defaultProfile("Girlfriend", partnerSplit())
+          }
+        };
+      }
+
+      var state;
+      function save() {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+        catch (e) { toast("Could not save — storage unavailable"); }
+      }
+      function load() {
+        try {
+          var raw = localStorage.getItem(STORE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.profiles && parsed.profiles.manuel && parsed.profiles.partner) { state = parsed; return; }
+          }
+        } catch (e) { /* fall through to defaults */ }
+        state = defaultState();
+        save();
+      }
+      function P() { return state.profiles[state.active]; }
+      function otherKey() { return state.active === "manuel" ? "partner" : "manuel"; }
+
+      /* ================= Dates (local time) ================= */
+      function pad(n) { return (n < 10 ? "0" : "") + n; }
+      function keyOf(d) { return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+      function todayKey() { return keyOf(new Date()); }
+      function parseKey(k) { var p = k.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+      function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate()+n); return x; }
+      function dowIndex(d) { return (d.getDay() + 6) % 7; } // Monday = 0
+      function mondayOf(d) { return addDays(d, -dowIndex(d)); }
+      function dateForDowThisWeek(idx) { return addDays(mondayOf(new Date()), idx); }
+      function prettyDate(k) { var d = parseKey(k); return DOW_S[dowIndex(d)] + ", " + MONTHS_S[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear(); }
+
+      /* ================= Logs ================= */
+      function dayLog(p, key) {
+        if (!p.dayLogs[key]) p.dayLogs[key] = { done: {}, weights: {}, workoutDone: false, notes: "", snapshot: null };
+        return p.dayLogs[key];
+      }
+      function peekLog(p, key) { return p.dayLogs[key] || null; }
+      function snapshotIfNeeded(p, key, dayIdx) {
+        var log = dayLog(p, key), d = p.schedule[dayIdx];
+        if (!log.snapshot && d) log.snapshot = JSON.parse(JSON.stringify({ name: d.name, rest: d.rest, exercises: d.exercises }));
+      }
+      function habitsDue(p, dateObj) {
+        var di = dowIndex(dateObj);
+        return p.habits.filter(function(h){ return h.days.indexOf(di) !== -1; });
+      }
+      function habitsDoneOn(p, key) {
+        var log = p.habitLog[key] || {};
+        return p.habits.filter(function(h){ return log[h.id]; });
+      }
+      function habitRatio(p, key) {
+        var due = habitsDue(p, parseKey(key));
+        if (!due.length) return 0;
+        var log = p.habitLog[key] || {}, done = 0;
+        due.forEach(function(h){ if (log[h.id]) done++; });
+        return done / due.length;
+      }
+      function levelFor(ratio, hasDue) {
+        if (!hasDue || ratio <= 0) return 0;
+        if (ratio < 0.4) return 1;
+        if (ratio < 0.75) return 2;
+        if (ratio < 1) return 3;
+        return 4;
+      }
+      function creatineHabit(p) {
+        for (var i = 0; i < p.habits.length; i++) if (/creatine/i.test(p.habits[i].name)) return p.habits[i];
+        return null;
+      }
+      function setCreatine(p, key, val) {
+        if (val) p.creatine.log[key] = true; else delete p.creatine.log[key];
+        var h = creatineHabit(p);
+        if (h) {
+          if (!p.habitLog[key]) p.habitLog[key] = {};
+          if (val) p.habitLog[key][h.id] = true; else delete p.habitLog[key][h.id];
+        }
+      }
+      function setHabit(p, key, habitId, val) {
+        if (!p.habitLog[key]) p.habitLog[key] = {};
+        if (val) p.habitLog[key][habitId] = true; else delete p.habitLog[key][habitId];
+        var h = null;
+        p.habits.forEach(function(x){ if (x.id === habitId) h = x; });
+        if (h && /creatine/i.test(h.name)) {
+          if (val) p.creatine.log[key] = true; else delete p.creatine.log[key];
+        }
+      }
+
+      /* ================= Stats ================= */
+      function isActiveDay(p, key) { return (p.habitLog[key] && Object.keys(p.habitLog[key]).length > 0); }
+      function habitStreaks(p) {
+        var cur = 0, d = new Date();
+        if (!isActiveDay(p, keyOf(d))) d = addDays(d, -1);
+        while (isActiveDay(p, keyOf(d))) { cur++; d = addDays(d, -1); }
+        var keys = Object.keys(p.habitLog).filter(function(k){ return isActiveDay(p, k); }).sort();
+        var longest = 0, run = 0, prev = null;
+        keys.forEach(function(k){
+          if (prev && keyOf(addDays(parseKey(prev), 1)) === k) run++; else run = 1;
+          if (run > longest) longest = run;
+          prev = k;
+        });
+        return { current: cur, longest: Math.max(longest, cur) };
+      }
+      function workoutStreak(p) {
+        // consecutive scheduled (non-rest) workout days completed, walking back from today
+        var count = 0, d = new Date(), guard = 0;
+        while (guard < 370) {
+          guard++;
+          var di = dowIndex(d), sched = p.schedule[di], key = keyOf(d);
+          if (sched && !sched.rest) {
+            var log = peekLog(p, key);
+            if (log && log.workoutDone) count++;
+            else if (!(key === todayKey() && count === 0)) break; // today not done yet doesn't break the streak
+            else if (key !== todayKey()) break;
+          }
+          d = addDays(d, -1);
+        }
+        return count;
+      }
+      function weekStats(p) {
+        var mon = mondayOf(new Date()), out = { workouts: 0, habitsDone: 0, habitsDue: 0, creatine: 0, exercises: 0 };
+        for (var i = 0; i < 7; i++) {
+          var d = addDays(mon, i), key = keyOf(d);
+          var log = peekLog(p, key);
+          if (log) {
+            if (log.workoutDone) out.workouts++;
+            out.exercises += Object.keys(log.done || {}).filter(function(k){ return log.done[k]; }).length;
+          }
+          var due = habitsDue(p, d);
+          var hl = p.habitLog[key] || {};
+          due.forEach(function(h){ if (hl[h.id]) out.habitsDone++; });
+          if (d <= new Date()) out.habitsDue += due.length;
+          if (p.creatine.log[key]) out.creatine++;
+        }
+        out.habitPct = out.habitsDue ? Math.round(100 * out.habitsDone / out.habitsDue) : 0;
+        return out;
+      }
+      function monthHabitPct(p) {
+        var now = new Date(), done = 0, due = 0;
+        for (var d = 1; d <= now.getDate(); d++) {
+          var dt = new Date(now.getFullYear(), now.getMonth(), d), key = keyOf(dt);
+          var hl = p.habitLog[key] || {};
+          habitsDue(p, dt).forEach(function(h){ due++; if (hl[h.id]) done++; });
+        }
+        return due ? Math.round(100 * done / due) : 0;
+      }
+      function totalHabitsDone(p) {
+        var n = 0;
+        Object.keys(p.habitLog).forEach(function(k){ n += Object.keys(p.habitLog[k]).length; });
+        return n;
+      }
+      function activeDays(p) {
+        var set = {};
+        Object.keys(p.habitLog).forEach(function(k){ if (isActiveDay(p, k)) set[k] = true; });
+        Object.keys(p.creatine.log).forEach(function(k){ set[k] = true; });
+        return Object.keys(set).length;
+      }
+      function creatineLast30(p) {
+        var n = 0, d = new Date();
+        for (var i = 0; i < 30; i++) { if (p.creatine.log[keyOf(d)]) n++; d = addDays(d, -1); }
+        return n;
+      }
+
+      /* ================= UI helpers ================= */
+      function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
+      var toastTimer = null;
+      function toast(msg) {
+        var t = document.getElementById("toast");
+        t.textContent = msg; t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+      }
+      var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+      var ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+      var ICON_BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+      var ICON_FLAME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
+      function checkRowHTML(opts) {
+        return '<div class="check-row">' +
+          '<button class="check-btn' + (opts.done ? " done" : "") + '" onclick="' + opts.onclick + '" aria-label="Toggle ' + esc(opts.name) + '">' + ICON_CHECK + '</button>' +
+          '<div class="check-main"><div class="check-name' + (opts.done ? " done" : "") + '">' + esc(opts.name) + '</div>' +
+          (opts.meta ? '<div class="check-meta">' + esc(opts.meta) + '</div>' : "") + '</div>' +
+          (opts.right || "") + '</div>';
+      }
+      function ringHTML(pct) {
+        var r = 27, c = 2 * Math.PI * r, off = c - (pct / 100) * c;
+        return '<div class="ring-wrap"><svg width="64" height="64"><circle class="ring-bg" cx="32" cy="32" r="' + r + '" fill="none" stroke-width="7"/><circle class="ring-fg" cx="32" cy="32" r="' + r + '" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + c + '" stroke-dashoffset="' + off + '"/></svg><div class="ring-num">' + pct + '%</div></div>';
+      }
+
+      /* ================= Sheet ================= */
+      function openSheet(html) {
+        var s = document.getElementById("sheet");
+        s.innerHTML = '<div class="grab"></div>' + html;
+        document.getElementById("overlay").classList.add("open");
+        s.scrollTop = 0;
+      }
+      function closeSheet() { document.getElementById("overlay").classList.remove("open"); }
+      document.getElementById("overlay").addEventListener("click", function(e){ if (e.target === this) closeSheet(); });
+
+      /* ================= Rendering ================= */
+      var currentTab = "home";
+      function greetingWord() {
+        var h = new Date().getHours();
+        if (h < 12) return "Good morning";
+        if (h < 18) return "Good afternoon";
+        return "Good evening";
+      }
+      var MOTTOS = [
+        "Small steps, done daily, become big change.",
+        "Consistency beats intensity.",
+        "Show up for yourself today.",
+        "One workout at a time.",
+        "Progress, not perfection.",
+        "Your future self is watching.",
+        "Discipline is a quiet kind of self-respect."
+      ];
+      function renderHeader() {
+        var now = new Date(), p = P();
+        document.getElementById("dateLine").textContent = DOW[dowIndex(now)] + " · " + MONTHS[now.getMonth()] + " " + now.getDate() + ", " + now.getFullYear();
+        document.getElementById("greeting").textContent = greetingWord() + ", " + p.name;
+        document.getElementById("motto").textContent = MOTTOS[now.getDate() % MOTTOS.length];
+        var sw = document.getElementById("profileSwitcher");
+        sw.innerHTML = ["manuel","partner"].map(function(k){
+          return '<button role="tab" class="' + (state.active === k ? "active" : "") + '" onclick="switchProfile(\'' + k + '\')">' + esc(state.profiles[k].name) + '</button>';
+        }).join("");
+      }
+      function switchProfile(k) {
+        if (state.active === k) return;
+        state.active = k; save(); closeSheet(); render();
+      }
+      function render() {
+        renderHeader();
+        if (currentTab === "home") renderHome();
+        else if (currentTab === "workouts") renderWorkouts();
+        else if (currentTab === "habits") renderHabits();
+        else if (currentTab === "profile") renderProfile();
+      }
+
+      /* ---------- HOME ---------- */
+      function exerciseChecklistHTML(p, key, dayIdx, context) {
+        var d = p.schedule[dayIdx], log = peekLog(p, key);
+        var done = log ? log.done : {};
+        if (!d.exercises.length) return '<div class="empty">No exercises yet. Add some in the Workouts tab.</div>';
+        return d.exercises.map(function(e){
+          var w = log && log.weights[e.id] ? log.weights[e.id] : "";
+          return checkRowHTML({
+            done: !!done[e.id], name: e.name,
+            meta: e.sets + " sets × " + e.reps + " reps" + (e.notes ? " · " + e.notes : ""),
+            onclick: "toggleExercise('" + key + "'," + dayIdx + ",'" + e.id + "')",
+            right: '<input class="weight-input" type="text" inputmode="decimal" placeholder="kg" value="' + esc(w) + '" onchange="setWeight(\'' + key + "'," + dayIdx + ",'" + e.id + '\',this.value)" aria-label="Weight for ' + esc(e.name) + '">'
+          });
+        }).join("");
+      }
+      function toggleExercise(key, dayIdx, exId) {
+        var p = P();
+        snapshotIfNeeded(p, key, dayIdx);
+        var log = dayLog(p, key);
+        log.done[exId] = !log.done[exId];
+        if (!log.done[exId]) delete log.done[exId];
+        syncWorkoutDone(p, key, dayIdx);
+        save(); render();
+      }
+      function setWeight(key, dayIdx, exId, val) {
+        var p = P();
+        snapshotIfNeeded(p, key, dayIdx);
+        dayLog(p, key).weights[exId] = val.trim();
+        save();
+      }
+      function syncWorkoutDone(p, key, dayIdx) {
+        var d = p.schedule[dayIdx], log = peekLog(p, key);
+        if (!log || !d || d.rest || !d.exercises.length) return;
+        log.workoutDone = d.exercises.every(function(e){ return log.done[e.id]; });
+      }
+      function markWorkoutComplete(key, dayIdx) {
+        var p = P(), d = p.schedule[dayIdx];
+        snapshotIfNeeded(p, key, dayIdx);
+        var log = dayLog(p, key);
+        var target = !log.workoutDone;
+        d.exercises.forEach(function(e){ if (target) log.done[e.id] = true; });
+        log.workoutDone = target;
+        save(); render();
+        toast(target ? "Workout complete. Nice work!" : "Workout unmarked");
+      }
+      function renderHome() {
+        var p = P(), now = new Date(), key = todayKey(), di = dowIndex(now);
+        var d = p.schedule[di], log = peekLog(p, key);
+        var ws = weekStats(p), streaks = habitStreaks(p);
+        var html = "";
+
+        // Creatine reminder banner
+        if (p.creatine.enabled && !p.creatine.log[key]) {
+          var t = p.creatine.time.split(":");
+          var remindAt = new Date(); remindAt.setHours(+t[0], +t[1], 0, 0);
+          if (now >= remindAt) {
+            html += '<div class="banner warn">' + ICON_BELL + '<div><strong>Creatine reminder.</strong> You set ' + esc(p.creatine.time) + ' and haven\'t marked today\'s creatine yet.</div></div>';
+          }
+        }
+
+        // Today's workout
+        html += '<div class="card"><div class="card-head"><div><h2>' + (d.rest ? "Rest day" : esc(d.name)) + '</h2><div class="sub">Today · ' + DOW[di] + '</div></div>';
+        if (d.rest) {
+          html += '</div><div class="rest-badge"><div class="rest-icon">' + ICON_MOON + '</div><div><div class="big">REST DAY</div><div class="small">Recovery is training too. Stretch, eat well, sleep.</div></div></div>';
+        } else {
+          var total = d.exercises.length;
+          var doneCount = log ? d.exercises.filter(function(e){ return log.done[e.id]; }).length : 0;
+          var pct = total ? Math.round(100 * doneCount / total) : 0;
+          html += ringHTML(pct) + '</div>';
+          html += exerciseChecklistHTML(p, key, di, "home");
+          html += '<div style="margin-top:14px"><button class="btn primary block' + (log && log.workoutDone ? " done-state" : "") + '" onclick="markWorkoutComplete(\'' + key + '\',' + di + ')">' +
+            (log && log.workoutDone ? "✓ Workout completed — tap to undo" : "Mark workout complete") + '</button></div>';
+          html += '<div class="field" style="margin:14px 0 0"><label for="todayNotes">Workout notes</label><textarea id="todayNotes" placeholder="How did it feel?" onchange="setDayNotes(\'' + key + '\',' + di + ',this.value)">' + esc(log ? log.notes : "") + '</textarea></div>';
+        }
+        html += '</div>';
+
+        // Creatine card
+        var taken = !!p.creatine.log[key];
+        html += '<div class="card"><div class="card-head" style="margin-bottom:6px"><div><h2>Creatine</h2><div class="sub">' +
+          (taken ? "Taken today ✓" : "Not taken yet today") +
+          (p.creatine.enabled ? " · Reminder at " + esc(p.creatine.time) : " · Reminders off") +
+          '</div></div></div>' +
+          '<button class="btn block ' + (taken ? " done-state" : "primary") + '" style="' + (taken ? "" : "") + '" onclick="toggleCreatineToday()">' +
+          (taken ? "✓ Taken — tap to undo" : "Mark creatine as taken") + '</button>' +
+          '<div class="sub" style="margin-top:10px">Last 30 days: ' + creatineLast30(p) + ' of 30 days · This week: ' + ws.creatine + ' of 7</div></div>';
+
+        // Today's habits summary
+        var due = habitsDue(p, now), hl = p.habitLog[key] || {};
+        var hDone = due.filter(function(h){ return hl[h.id]; }).length;
+        var hPct = due.length ? Math.round(100 * hDone / due.length) : 100;
+        html += '<div class="card"><div class="card-head"><div><h2>Today\'s habits</h2><div class="sub">' + hDone + ' of ' + due.length + ' done</div></div>' + ringHTML(hPct) + '</div>';
+        if (!due.length) html += '<div class="empty">No habits due today.</div>';
+        html += due.map(function(h){
+          return checkRowHTML({ done: !!hl[h.id], name: h.name, onclick: "toggleHabitToday('" + h.id + "')" });
+        }).join("");
+        html += '<div style="margin-top:10px"><button class="btn block" onclick="goTab(\'habits\')">View habit graph &amp; stats</button></div></div>';
+
+        // Week at a glance
+        html += '<div class="card"><div class="card-head"><div><h2>This week</h2><div class="sub">Monday – Sunday</div></div>' +
+          '<span class="pill green">' + ICON_FLAME.replace('<svg', '<svg width="13" height="13"') + ' ' + workoutStreak(p) + ' workout streak</span></div>';
+        html += '<div class="stat-grid">' +
+          statTile(ws.workouts, "Workouts done") +
+          statTile(ws.exercises, "Exercises done") +
+          statTile(ws.habitPct + "%", "Habit completion") +
+          statTile(streaks.current + (streaks.current === 1 ? " day" : " days"), "Habit streak") +
+          '</div>';
+        html += weekBarsHTML(p) + '</div>';
+
+        document.getElementById("view-home").innerHTML = html;
+      }
+      function statTile(num, lbl) { return '<div class="stat"><div class="num">' + num + '</div><div class="lbl">' + lbl + '</div></div>'; }
+      function weekBarsHTML(p) {
+        var mon = mondayOf(new Date()), today = todayKey();
+        var html = '<div class="week-bars">';
+        for (var i = 0; i < 7; i++) {
+          var d = addDays(mon, i), key = keyOf(d);
+          var ratio = d > new Date() && key !== today ? 0 : habitRatio(p, key);
+          html += '<div class="col"><div class="track"><div class="fill" style="height:' + Math.round(ratio * 100) + '%"></div></div><div class="dlbl">' + DOW_S[i][0] + '</div></div>';
+        }
+        return html + '</div>';
+      }
+      function setDayNotes(key, dayIdx, val) {
+        var p = P(); snapshotIfNeeded(p, key, dayIdx); dayLog(p, key).notes = val; save();
+      }
+      function toggleCreatineToday() {
+        var p = P(), key = todayKey();
+        setCreatine(p, key, !p.creatine.log[key]);
+        save(); render();
+        toast(p.creatine.log[key] ? "Creatine logged ✓" : "Creatine unmarked");
+      }
+      function toggleHabitToday(habitId) {
+        var p = P(), key = todayKey();
+        var cur = p.habitLog[key] && p.habitLog[key][habitId];
+        setHabit(p, key, habitId, !cur);
+        save(); render();
+      }
+
+      /* ---------- WORKOUTS ---------- */
+      function renderWorkouts() {
+        var p = P(), todayIdx = dowIndex(new Date()), tk = todayKey();
+        var html = '<div class="section-label" style="margin-top:2px">Weekly schedule</div>';
+        p.schedule.forEach(function(d, i){
+          var dateKey = keyOf(dateForDowThisWeek(i));
+          var log = peekLog(p, dateKey);
+          var doneCount = log ? d.exercises.filter(function(e){ return log.done[e.id]; }).length : 0;
+          html += '<div class="card day-card' + (i === todayIdx ? " today" : "") + '" onclick="openDayEditor(' + i + ')">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">' +
+            '<div><div class="dow">' + DOW[i] + (i === todayIdx ? ' · Today' : '') + '</div>' +
+            '<h2 style="margin-top:3px">' + (d.rest ? "Rest day" : esc(d.name)) + '</h2>' +
+            '<div class="sub">' + (d.rest ? "No training scheduled" : d.exercises.length + " exercises" + (log && log.workoutDone ? " · Completed ✓" : doneCount ? " · " + doneCount + "/" + d.exercises.length + " done" : "")) + '</div></div>' +
+            (i === todayIdx ? '<span class="pill today-pill">Today</span>' : (log && log.workoutDone ? '<span class="pill green">Done</span>' : "")) +
+            '</div></div>';
+        });
+        html += '<p class="small-note" style="margin:2px 4px 0">Tap a day to edit its workout, reorder exercises, move it to another day, or log this week\'s session.</p>';
+
+        // History
+        html += '<div class="section-label">Workout history</div><div class="card">';
+        var entries = Object.keys(p.dayLogs).filter(function(k){
+          var l = p.dayLogs[k];
+          return l && (l.workoutDone || Object.keys(l.done || {}).length || (l.notes && l.notes.trim()));
+        }).sort().reverse();
+        if (!entries.length) html += '<div class="empty">No workouts logged yet. Completed sessions will appear here.</div>';
+        html += entries.slice(0, 30).map(function(k){
+          var l = p.dayLogs[k], snap = l.snapshot;
+          var name = snap ? snap.name : p.schedule[dowIndex(parseKey(k))].name;
+          var totalEx = snap ? snap.exercises.length : 0;
+          var doneEx = snap ? snap.exercises.filter(function(e){ return l.done[e.id]; }).length : Object.keys(l.done || {}).length;
+          return '<button class="hist-row" onclick="openHistoryDetail(\'' + k + '\')"><div class="check-main"><div class="check-name">' + esc(name) + '</div><div class="check-meta">' + prettyDate(k) + ' · ' + doneEx + (totalEx ? "/" + totalEx : "") + ' exercises</div></div>' +
+            (l.workoutDone ? '<span class="pill green">Completed</span>' : '<span class="pill">Partial</span>') + '</button>';
+        }).join("");
+        html += '</div>';
+        document.getElementById("view-workouts").innerHTML = html;
+      }
+
+      function openHistoryDetail(key) {
+        var p = P(), l = peekLog(p, key);
+        if (!l) return;
+        var snap = l.snapshot || { name: p.schedule[dowIndex(parseKey(key))].name, exercises: p.schedule[dowIndex(parseKey(key))].exercises };
+        var rows = snap.exercises.map(function(e){
+          var done = !!l.done[e.id], w = l.weights[e.id];
+          return '<li>' + (done ? "✓ " : "— ") + esc(e.name) + ' <span class="muted">(' + e.sets + ' × ' + esc(e.reps) + ')' + (w ? ' · ' + esc(w) + ' kg' : '') + '</span></li>';
+        }).join("");
+        openSheet('<h2>' + esc(snap.name) + '</h2><div class="sub">' + prettyDate(key) + ' · ' + (l.workoutDone ? "Completed" : "Partially completed") + '</div>' +
+          (snap.exercises.length ? '<ul class="detail-list" style="margin:0;padding-left:18px">' + rows + '</ul>' : '<p class="muted">No exercises recorded.</p>') +
+          (l.notes ? '<div class="field" style="margin-top:14px"><label>Notes</label><div>' + esc(l.notes) + '</div></div>' : "") +
+          '<button class="btn block" onclick="closeSheet()">Close</button>');
+      }
+
+      /* Day editor (sheet) */
+      var editingDay = null;
+      function openDayEditor(dayIdx) {
+        editingDay = dayIdx;
+        var p = P(), d = p.schedule[dayIdx];
+        var dateKey = keyOf(dateForDowThisWeek(dayIdx));
+        var isPastOrToday = parseKey(dateKey) <= new Date();
+        var log = peekLog(p, dateKey);
+        var html = '<h2>' + DOW[dayIdx] + '</h2><div class="sub">' + (isPastOrToday ? "This week: " + prettyDate(dateKey) : "Next occurrence: " + prettyDate(dateKey)) + '</div>';
+
+        html += '<div class="field"><label for="dayName">Workout name</label><input type="text" id="dayName" value="' + esc(d.name) + '" onchange="editDayName(this.value)"></div>';
+        html += '<div class="toggle-row"><div><div style="font-weight:600">Rest day</div><div class="small-note">No workout scheduled on this day.</div></div>' +
+          '<label class="switch"><input type="checkbox" ' + (d.rest ? "checked" : "") + ' onchange="editDayRest(this.checked)"><span class="track"></span></label></div>';
+
+        html += '<div class="field" style="margin-top:14px"><label>Move workout to</label><select id="moveTo" onchange="moveDay(this.value)">' +
+          '<option value="">Choose a day to swap with…</option>' +
+          DOW.map(function(n, i){ return i === dayIdx ? "" : '<option value="' + i + '">' + n + ' (currently: ' + esc(p.schedule[i].rest ? "Rest" : p.schedule[i].name) + ')</option>'; }).join("") +
+          '</select><div class="small-note" style="margin-top:5px">Swapping days is how you reschedule a workout within the week.</div></div>';
+
+        if (!d.rest) {
+          html += '<div class="section-label" style="margin-left:0">Exercises</div>';
+          html += d.exercises.map(function(e, i){
+            return '<div class="ex-edit"><div class="row1">' +
+              '<input class="grow" type="text" value="' + esc(e.name) + '" placeholder="Exercise name" onchange="editExercise(' + i + ',\'name\',this.value)" aria-label="Exercise name">' +
+              '<button class="icon-btn" onclick="moveExercise(' + i + ',-1)" aria-label="Move up">↑</button>' +
+              '<button class="icon-btn" onclick="moveExercise(' + i + ',1)" aria-label="Move down">↓</button>' +
+              '<button class="icon-btn danger" onclick="deleteExercise(' + i + ')" aria-label="Delete exercise">✕</button></div>' +
+              '<div class="row2"><span class="lbl">SETS</span><input class="mini" type="number" min="1" max="20" value="' + e.sets + '" onchange="editExercise(' + i + ',\'sets\',this.value)">' +
+              '<span class="lbl">REPS</span><input class="grow" type="text" value="' + esc(e.reps) + '" onchange="editExercise(' + i + ',\'reps\',this.value)">' +
+              '<span class="lbl">NOTE</span><input class="grow" type="text" value="' + esc(e.notes) + '" placeholder="Optional" onchange="editExercise(' + i + ',\'notes\',this.value)"></div></div>';
+          }).join("");
+          html += '<button class="btn block" onclick="addExercise()">+ Add exercise</button>';
+
+          if (isPastOrToday) {
+            html += '<div class="section-label" style="margin-left:0">Log this week\'s session</div>';
+            html += exerciseChecklistHTML(p, dateKey, dayIdx, "editor");
+            html += '<div style="margin-top:12px"><button class="btn primary block' + (log && log.workoutDone ? " done-state" : "") + '" onclick="markWorkoutComplete(\'' + dateKey + '\',' + dayIdx + ');openDayEditor(' + dayIdx + ')">' +
+              (log && log.workoutDone ? "✓ Session completed — tap to undo" : "Mark session complete") + '</button></div>';
+          }
+        }
+        html += '<div style="margin-top:18px"><button class="btn block" onclick="closeSheet()">Done</button></div>';
+        openSheet(html);
+      }
+      function editDayName(v) { P().schedule[editingDay].name = v; save(); renderWorkouts(); }
+      function editDayRest(v) { var d = P().schedule[editingDay]; d.rest = v; if (v && !d.name) d.name = "Rest"; save(); renderWorkouts(); openDayEditor(editingDay); }
+      function moveDay(target) {
+        if (target === "") return;
+        var p = P(), t = +target;
+        var tmp = p.schedule[editingDay]; p.schedule[editingDay] = p.schedule[t]; p.schedule[t] = tmp;
+        save(); toast("Swapped with " + DOW[t]); editingDay = t; renderWorkouts(); openDayEditor(t);
+      }
+      function editExercise(i, field, v) {
+        var e = P().schedule[editingDay].exercises[i];
+        if (field === "sets") e.sets = Math.max(1, parseInt(v, 10) || 1);
+        else e[field] = v;
+        save();
+      }
+      function addExercise() {
+        P().schedule[editingDay].exercises.push(ex("New exercise", 3, "10"));
+        save(); openDayEditor(editingDay);
+      }
+      function deleteExercise(i) {
+        P().schedule[editingDay].exercises.splice(i, 1);
+        save(); openDayEditor(editingDay); renderWorkouts();
+      }
+      function moveExercise(i, dir) {
+        var arr = P().schedule[editingDay].exercises, j = i + dir;
+        if (j < 0 || j >= arr.length) return;
+        var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+        save(); openDayEditor(editingDay);
+      }
+
+      /* ---------- HABITS ---------- */
+      var habitView = "graph"; // or "calendar"
+      var selectedDayKey = null;
+      var calCursor = null; // Date at first of displayed month
+      function setHabitView(v) { habitView = v; renderHabits(); }
+      function renderHabits() {
+        var p = P(), now = new Date(), key = todayKey();
+        var streaks = habitStreaks(p), ws = weekStats(p);
+        var html = "";
+
+        html += '<div class="card"><div class="card-head"><div><h2>Today\'s habits</h2><div class="sub">' + prettyDate(key) + '</div></div>' +
+          '<button class="btn small" onclick="openHabitEditor(null)">+ Add habit</button></div>';
+        var due = habitsDue(p, now), hl = p.habitLog[key] || {};
+        if (!due.length) html += '<div class="empty">No habits due today. Add one, or check its weekly days.</div>';
+        html += p.habits.map(function(h){
+          var isDue = h.days.indexOf(dowIndex(now)) !== -1;
+          return '<div class="check-row">' +
+            '<button class="check-btn' + (hl[h.id] ? " done" : "") + '" ' + (isDue ? 'onclick="toggleHabitToday(\'' + h.id + '\')"' : 'disabled style="opacity:0.35"') + ' aria-label="Toggle ' + esc(h.name) + '">' + ICON_CHECK + '</button>' +
+            '<div class="check-main"><div class="check-name' + (hl[h.id] ? " done" : "") + '">' + esc(h.name) + '</div>' +
+            '<div class="check-meta">' + (h.days.length === 7 ? "Every day" : h.days.map(function(x){ return DOW_S[x]; }).join(" · ")) + (isDue ? "" : " · Not due today") + '</div></div>' +
+            '<button class="icon-btn" onclick="openHabitEditor(\'' + h.id + '\')" aria-label="Edit ' + esc(h.name) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button></div>';
+        }).join("");
+        html += '</div>';
+
+        // Stats
+        html += '<div class="card"><h2 style="margin-bottom:12px">Habit statistics</h2><div class="stat-grid">' +
+          statTile(streaks.current + "d", "Current streak") +
+          statTile(streaks.longest + "d", "Longest streak") +
+          statTile(totalHabitsDone(p), "Habits completed") +
+          statTile(activeDays(p), "Active days") +
+          statTile(monthHabitPct(p) + "%", "This month") +
+          statTile(ws.habitPct + "%", "This week") +
+          '</div></div>';
+
+        // Graph / calendar
+        html += '<div class="card"><div class="card-head"><div><h2>Consistency</h2><div class="sub">' + totalHabitsDone(p) + ' habits completed in the last year</div></div>' +
+          '<div class="seg"><button class="' + (habitView === "graph" ? "active" : "") + '" onclick="setHabitView(\'graph\')">Graph</button><button class="' + (habitView === "calendar" ? "active" : "") + '" onclick="setHabitView(\'calendar\')">Calendar</button></div></div>';
+        html += habitView === "graph" ? graphHTML(p) : calendarHTML(p);
+        html += '<div id="dayDetail">' + dayDetailHTML(p, selectedDayKey || key) + '</div>';
+        html += '</div>';
+
+        document.getElementById("view-habits").innerHTML = html;
+        if (habitView === "graph") {
+          var gs = document.querySelector(".graph-scroll");
+          if (gs) gs.scrollLeft = gs.scrollWidth; // start at the most recent weeks
+        }
+      }
+      function graphHTML(p) {
+        var today = new Date();
+        var endMon = mondayOf(today);
+        var startMon = addDays(endMon, -51 * 7);
+        // month labels per column
+        var cols = [];
+        for (var c = 0; c < 52; c++) {
+          var colStart = addDays(startMon, c * 7);
+          var label = "";
+          if (c === 0 || colStart.getMonth() !== addDays(colStart, -7).getMonth()) label = MONTHS_S[colStart.getMonth()];
+          cols.push(label);
+        }
+        var html = '<div class="graph-scroll"><div class="graph" style="grid-template-columns: 26px repeat(52, 1fr);">';
+        html += '<div></div>' + cols.map(function(l){ return '<div class="m-label">' + l + '</div>'; }).join("");
+        var rowLabels = ["Mon", "", "Wed", "", "Fri", "", ""];
+        for (var r = 0; r < 7; r++) {
+          html += '<div class="w-label">' + rowLabels[r] + '</div>';
+          for (var cc = 0; cc < 52; cc++) {
+            var d = addDays(startMon, cc * 7 + r), key = keyOf(d);
+            var isFuture = d > today && key !== todayKey();
+            var dueCount = habitsDue(p, d).length;
+            var lvl = isFuture ? 0 : levelFor(habitRatio(p, key), dueCount > 0);
+            html += '<button class="cell l' + lvl + (isFuture ? " future" : "") + (selectedDayKey === key ? " selected" : "") + '" ' +
+              (isFuture ? "disabled" : 'onclick="selectDay(\'' + key + '\')"') +
+              ' title="' + prettyDate(key) + '" aria-label="' + prettyDate(key) + '"></button>';
+          }
+        }
+        html += '</div></div>';
+        html += '<div class="legend">Less <span class="cell l0"></span><span class="cell l1"></span><span class="cell l2"></span><span class="cell l3"></span><span class="cell l4"></span> More</div>';
+        return html;
+      }
+      function calendarHTML(p) {
+        if (!calCursor) calCursor = new Date();
+        var y = calCursor.getFullYear(), m = calCursor.getMonth();
+        var first = new Date(y, m, 1), start = mondayOf(first);
+        var html = '<div class="cal-head"><button class="icon-btn" onclick="calMove(-1)" aria-label="Previous month">‹</button>' +
+          '<div class="mname">' + MONTHS[m] + " " + y + '</div>' +
+          '<button class="icon-btn" onclick="calMove(1)" aria-label="Next month">›</button></div>';
+        html += '<div class="cal-grid">' + DOW_S.map(function(s){ return '<div class="cal-dow">' + s + '</div>'; }).join("");
+        for (var i = 0; i < 42; i++) {
+          var d = addDays(start, i), key = keyOf(d);
+          var lvl = levelFor(habitRatio(p, key), habitsDue(p, d).length > 0);
+          var isFuture = d > new Date() && key !== todayKey();
+          html += '<button class="cal-day l' + lvl + (d.getMonth() !== m ? " other" : "") + (key === todayKey() ? " today" : "") + (selectedDayKey === key ? " selected" : "") + '" ' +
+            (isFuture ? "disabled" : 'onclick="selectDay(\'' + key + '\')"') + '>' + d.getDate() + '</button>';
+        }
+        return html + '</div>';
+      }
+      function calMove(dir) {
+        if (!calCursor) calCursor = new Date();
+        calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + dir, 1);
+        renderHabits();
+      }
+      function selectDay(key) {
+        selectedDayKey = key;
+        renderHabits();
+      }
+      function dayDetailHTML(p, key) {
+        if (!key) return "";
+        var d = parseKey(key), due = habitsDue(p, d), hl = p.habitLog[key] || {};
+        var doneList = p.habits.filter(function(h){ return hl[h.id]; });
+        var isToday = key === todayKey(), isFuture = d > new Date();
+        var html = '<div style="border-top:1px solid var(--sep);margin-top:14px;padding-top:12px">' +
+          '<div style="font-weight:700;font-size:15px">' + prettyDate(key) + '</div>';
+        if (!doneList.length) html += '<div class="check-meta" style="margin-top:3px">No habits completed this day.</div>';
+        html += doneList.map(function(h){ return '<div class="check-meta" style="margin-top:3px">✓ ' + esc(h.name) + '</div>'; }).join("");
+        if (p.creatine.log[key]) html += '<div class="check-meta" style="margin-top:3px">✓ Creatine taken</div>';
+        var log = peekLog(p, key);
+        if (log && log.workoutDone) html += '<div class="check-meta" style="margin-top:3px">✓ Workout completed' + (log.snapshot ? " — " + esc(log.snapshot.name) : "") + '</div>';
+        // allow back-filling habits for past days and today
+        if (!isFuture) {
+          html += '<div style="margin-top:10px"><div class="small-note" style="margin-bottom:6px">Tap to ' + (isToday ? "check off" : "correct") + ' this day:</div>' +
+            due.map(function(h){
+              var on = !!hl[h.id];
+              return '<button class="pill' + (on ? " green" : "") + '" style="margin:0 6px 6px 0;min-height:36px" onclick="toggleHabitOn(\'' + key + '\',\'' + h.id + '\')">' + (on ? "✓ " : "") + esc(h.name) + '</button>';
+            }).join("") + '</div>';
+        }
+        return html + '</div>';
+      }
+      function toggleHabitOn(key, habitId) {
+        var p = P();
+        var cur = p.habitLog[key] && p.habitLog[key][habitId];
+        setHabit(p, key, habitId, !cur);
+        selectedDayKey = key;
+        save(); render();
+      }
+
+      /* Habit editor */
+      var editingHabitId = null, editingHabitDays = null;
+      function openHabitEditor(habitId) {
+        var p = P();
+        editingHabitId = habitId;
+        var h = habitId ? p.habits.filter(function(x){ return x.id === habitId; })[0] : null;
+        editingHabitDays = h ? h.days.slice() : [0,1,2,3,4,5,6];
+        var html = '<h2>' + (h ? "Edit habit" : "New habit") + '</h2><div class="sub">Habits reset each day; history is kept.</div>';
+        html += '<div class="field"><label for="habitName">Name</label><input type="text" id="habitName" value="' + esc(h ? h.name : "") + '" placeholder="e.g. Read 20 minutes"></div>';
+        html += '<div class="field"><label>Repeat on</label><div class="dow-picker">' +
+          DOW_S.map(function(s, i){ return '<button class="' + (editingHabitDays.indexOf(i) !== -1 ? "on" : "") + '" onclick="toggleHabitDay(' + i + ',this)">' + s[0] + '</button>'; }).join("") +
+          '</div><div class="small-note" style="margin-top:6px">All seven days selected = a daily habit.</div></div>';
+        html += '<button class="btn primary block" onclick="saveHabitEditor()">' + (h ? "Save changes" : "Add habit") + '</button>';
+        if (h) html += '<button class="btn danger block" style="margin-top:10px" onclick="askDeleteHabit()">Delete habit</button>';
+        html += '<button class="btn block" style="margin-top:10px" onclick="closeSheet()">Cancel</button>';
+        openSheet(html);
+      }
+      function toggleHabitDay(i, btn) {
+        var idx = editingHabitDays.indexOf(i);
+        if (idx === -1) { editingHabitDays.push(i); btn.classList.add("on"); }
+        else { editingHabitDays.splice(idx, 1); btn.classList.remove("on"); }
+      }
+      function saveHabitEditor() {
+        var name = document.getElementById("habitName").value.trim();
+        if (!name) { toast("Give the habit a name"); return; }
+        if (!editingHabitDays.length) { toast("Pick at least one day"); return; }
+        var p = P(), days = editingHabitDays.slice().sort();
+        if (editingHabitId) {
+          p.habits.forEach(function(h){ if (h.id === editingHabitId) { h.name = name; h.days = days; } });
+        } else {
+          p.habits.push({ id: uid(), name: name, days: days });
+        }
+        save(); closeSheet(); render(); toast("Habit saved");
+      }
+      function askDeleteHabit() {
+        openSheet('<h2>Delete this habit?</h2><div class="sub">The habit will be removed. Past completion records stay in your history and statistics.</div>' +
+          '<button class="btn danger block" onclick="doDeleteHabit()">Delete habit</button>' +
+          '<button class="btn block" style="margin-top:10px" onclick="closeSheet()">Cancel</button>');
+      }
+      function doDeleteHabit() {
+        var p = P();
+        p.habits = p.habits.filter(function(h){ return h.id !== editingHabitId; });
+        save(); closeSheet(); render(); toast("Habit deleted");
+      }
+
+      /* ---------- PROFILE ---------- */
+      function renderProfile() {
+        var p = P(), streaks = habitStreaks(p), ws = weekStats(p);
+        var notifState = ("Notification" in window) ? Notification.permission : "unsupported";
+        var html = "";
+
+        html += '<div class="card"><div class="card-head"><div><h2>' + esc(p.name) + '</h2><div class="sub">Your personal statistics</div></div></div>' +
+          '<div class="stat-grid">' +
+          statTile(workoutStreak(p), "Workout streak") +
+          statTile(streaks.longest + "d", "Best habit streak") +
+          statTile(totalHabitsDone(p), "Habits completed") +
+          statTile(activeDays(p), "Active days") +
+          '</div>' +
+          '<div style="margin-top:12px"><div class="check-meta" style="margin-bottom:5px">This week: ' + ws.workouts + ' workouts · ' + ws.exercises + ' exercises · habits ' + ws.habitPct + '% · creatine ' + ws.creatine + '/7</div>' +
+          '<div class="bar"><div style="width:' + ws.habitPct + '%"></div></div></div></div>';
+
+        // Creatine settings
+        html += '<div class="card"><h2 style="margin-bottom:4px">Creatine reminder</h2><div class="sub" style="margin-bottom:6px">Settings for ' + esc(p.name) + ' only.</div>' +
+          '<div class="toggle-row"><div><div style="font-weight:600">Daily reminder</div><div class="small-note">Show an in-app reminder after the set time until creatine is marked.</div></div>' +
+          '<label class="switch"><input type="checkbox" ' + (p.creatine.enabled ? "checked" : "") + ' onchange="setCreatineEnabled(this.checked)"><span class="track"></span></label></div>' +
+          '<div class="field" style="margin-top:12px"><label for="creatineTime">Reminder time</label><input type="time" id="creatineTime" value="' + esc(p.creatine.time) + '" onchange="setCreatineTime(this.value)"></div>' +
+          '<div class="check-meta">Consistency: ' + creatineLast30(p) + ' of the last 30 days · Total days taken: ' + Object.keys(p.creatine.log).length + '</div>' +
+          '<div style="margin-top:12px"><button class="btn block" onclick="requestNotifications()">Enable browser notifications</button></div>' +
+          '<p class="small-note" style="margin-top:10px">Notification status: <strong>' + esc(notifState) + '</strong>. Browser notifications can only appear while this page is open in your browser — iOS and most browsers cannot guarantee scheduled notifications for a web page, and a Home Screen web app cannot run in the background. The in-app reminder above always works when you open the app; nothing here pretends a notification was scheduled when the browser can\'t guarantee one.</p></div>';
+
+        // Display name
+        html += '<div class="card"><h2 style="margin-bottom:10px">Profile name</h2>' +
+          '<div class="field" style="margin-bottom:10px"><label for="profileName">Display name</label><input type="text" id="profileName" value="' + esc(p.name) + '"></div>' +
+          '<button class="btn block" onclick="saveProfileName()">Save name</button>' +
+          '<p class="small-note" style="margin-top:10px">Appearance follows your device\'s light / dark mode setting automatically.</p></div>';
+
+        // Data
+        html += '<div class="card"><h2 style="margin-bottom:4px">Your data</h2><div class="sub" style="margin-bottom:12px">Everything is stored only in this browser (localStorage) — no account, no server. Export a backup before switching devices or clearing browser data.</div>' +
+          '<button class="btn block" onclick="exportData()">Export backup (JSON)</button>' +
+          '<button class="btn block" style="margin-top:10px" onclick="document.getElementById(\'importFile\').click()">Import backup…</button>' +
+          '<button class="btn danger block" style="margin-top:10px" onclick="askResetProfile()">Reset ' + esc(p.name) + '\'s data</button>' +
+          '<button class="btn danger block" style="margin-top:10px" onclick="askResetAll()">Reset everything</button></div>';
+
+        document.getElementById("view-profile").innerHTML = html;
+      }
+      function setCreatineEnabled(v) { P().creatine.enabled = v; save(); render(); }
+      function setCreatineTime(v) { if (v) { P().creatine.time = v; save(); render(); toast("Reminder set to " + v); } }
+      function saveProfileName() {
+        var v = document.getElementById("profileName").value.trim();
+        if (!v) { toast("Name can't be empty"); return; }
+        P().name = v; save(); render(); toast("Name saved");
+      }
+      function requestNotifications() {
+        if (!("Notification" in window)) { toast("Notifications aren't supported in this browser"); return; }
+        Notification.requestPermission().then(function(res){
+          toast(res === "granted" ? "Notifications enabled" : "Permission: " + res);
+          render();
+        });
+      }
+      function exportData() {
+        var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "gym-habit-tracker-backup-" + todayKey() + ".json";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+        toast("Backup downloaded");
+      }
+      document.getElementById("importFile").addEventListener("change", function(e) {
+        var file = e.target.files[0];
+        e.target.value = "";
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function() {
+          try {
+            var data = JSON.parse(reader.result);
+            if (!data || !data.profiles || !data.profiles.manuel || !data.profiles.partner) throw new Error("shape");
+            ["manuel","partner"].forEach(function(k){
+              var pr = data.profiles[k];
+              if (!pr || !Array.isArray(pr.schedule) || pr.schedule.length !== 7 || !Array.isArray(pr.habits) || typeof pr.dayLogs !== "object" || typeof pr.habitLog !== "object" || !pr.creatine) throw new Error("shape");
+            });
+            pendingImport = data;
+            openSheet('<h2>Import this backup?</h2><div class="sub">This replaces ALL current data for both profiles with the backup. This can\'t be undone — export your current data first if you might need it.</div>' +
+              '<button class="btn primary block" onclick="doImport()">Yes, replace my data</button>' +
+              '<button class="btn block" style="margin-top:10px" onclick="closeSheet()">Cancel</button>');
+          } catch (err) {
+            openSheet('<h2>That file isn\'t a valid backup</h2><div class="sub">Nothing was changed. Choose a JSON file previously exported from this app.</div><button class="btn block" onclick="closeSheet()">OK</button>');
+          }
+        };
+        reader.readAsText(file);
+      });
+      var pendingImport = null;
+      function doImport() {
+        if (!pendingImport) return;
+        state = pendingImport;
+        if (state.active !== "manuel" && state.active !== "partner") state.active = "manuel";
+        pendingImport = null;
+        save(); closeSheet(); render(); toast("Backup imported");
+      }
+      function askResetProfile() {
+        openSheet('<h2>Reset ' + esc(P().name) + '\'s data?</h2><div class="sub">Schedule, habits, history and creatine records for this profile return to the starter defaults. The other profile is untouched. This can\'t be undone.</div>' +
+          '<button class="btn danger block" onclick="doResetProfile()">Yes, reset this profile</button>' +
+          '<button class="btn block" style="margin-top:10px" onclick="closeSheet()">Cancel</button>');
+      }
+      function doResetProfile() {
+        var fresh = state.active === "manuel" ? defaultProfile("Manuel", manuelSplit()) : defaultProfile(state.profiles.partner.name, partnerSplit());
+        if (state.active === "partner") fresh.name = state.profiles.partner.name;
+        if (state.active === "manuel") fresh.name = state.profiles.manuel.name;
+        state.profiles[state.active] = fresh;
+        save(); closeSheet(); render(); toast("Profile reset");
+      }
+      function askResetAll() {
+        openSheet('<h2>Reset everything?</h2><div class="sub">Both profiles return to the starter defaults and all history is erased. This can\'t be undone.</div>' +
+          '<button class="btn danger block" onclick="doResetAll()">Yes, reset everything</button>' +
+          '<button class="btn block" style="margin-top:10px" onclick="closeSheet()">Cancel</button>');
+      }
+      function doResetAll() {
+        var names = { manuel: state.profiles.manuel.name, partner: state.profiles.partner.name };
+        state = defaultState();
+        state.profiles.manuel.name = names.manuel;
+        state.profiles.partner.name = names.partner;
+        save(); closeSheet(); render(); toast("Everything reset");
+      }
+
+      /* ---------- Creatine notification check ---------- */
+      function checkCreatineNotification() {
+        var p = P();
+        if (!p.creatine.enabled) return;
+        if (!("Notification" in window) || Notification.permission !== "granted") return;
+        var key = todayKey();
+        if (p.creatine.log[key] || p.creatine.lastNotified === key) return;
+        var parts = p.creatine.time.split(":");
+        var at = new Date(); at.setHours(+parts[0], +parts[1], 0, 0);
+        if (new Date() >= at) {
+          try { new Notification("Creatine reminder", { body: "Time to take your creatine, " + p.name + "." }); } catch (e) {}
+          p.creatine.lastNotified = key; save();
+        }
+      }
+      setInterval(checkCreatineNotification, 30000);
+
+      /* ---------- Tabs & init ---------- */
+      function goTab(tab) {
+        currentTab = tab;
+        document.querySelectorAll(".tabbar button").forEach(function(b){ b.classList.toggle("active", b.dataset.tab === tab); });
+        document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("active"); });
+        document.getElementById("view-" + tab).classList.add("active");
+        closeSheet();
+        window.scrollTo({ top: 0 });
+        render();
+      }
+      document.querySelectorAll(".tabbar button").forEach(function(b){
+        b.addEventListener("click", function(){ goTab(b.dataset.tab); });
+      });
+      load();
+      document.getElementById("view-home").classList.add("active");
+      render();
+      checkCreatineNotification();
+    </script>
+  </body>
+</html>
