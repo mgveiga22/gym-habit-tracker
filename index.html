@@ -303,6 +303,41 @@
       .detail-list li { margin-bottom: 5px; }
       .muted { color: var(--text-2); }
       .small-note { font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+      /* --- v2 additions --- */
+      .cell.rest-day { box-shadow: inset 0 0 0 1.5px rgba(120,120,128,.55); }
+      .cell.missed { box-shadow: inset 0 0 0 1.5px rgba(255,59,48,.45); }
+      .cal-day.rest-day { border: 1.5px dashed var(--text-3); }
+      .timer-display { font-size: 52px; font-weight: 800; letter-spacing: -0.03em; text-align: center; line-height: 1; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
+      .timer-presets { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 12px 0; }
+      .timer-presets button { border: 1px solid var(--sep); background: var(--card-2); border-radius: 99px; padding: 7px 14px; font-weight: 700; font-size: 14px; min-height: 38px; }
+      .timer-presets button.active { background: var(--green); color: #fff; border-color: var(--green); }
+      .set-table { margin: 6px 0 10px 40px; background: var(--card-2); border-radius: 12px; padding: 10px; }
+      .set-row { display: grid; grid-template-columns: 34px 1fr 1fr 36px; gap: 8px; align-items: center; margin-bottom: 8px; }
+      .set-row:last-child { margin-bottom: 0; }
+      .set-row .s-lbl { font-size: 12px; font-weight: 700; color: var(--text-2); text-align: center; }
+      .set-row input { width: 100%; border: 1px solid var(--sep); background: var(--card); border-radius: 8px; padding: 7px 8px; text-align: center; font-size: 14px; min-height: 36px; }
+      .set-done { width: 32px; height: 32px; min-height: 32px; border-radius: 50%; border: 2px solid var(--text-3); background: transparent; color: #fff; display: flex; align-items: center; justify-content: center; padding: 0; }
+      .set-done.done { background: var(--green); border-color: var(--green); }
+      .pr-badge { display: inline-block; background: #ff9500; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 99px; margin-left: 6px; vertical-align: 2px; }
+      .last-badge { font-size: 12px; color: var(--text-2); }
+      .prog-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; }
+      .prog-row .pdate { width: 86px; flex: none; color: var(--text-2); font-weight: 600; }
+      .prog-row .pbar { flex: 1; height: 10px; background: var(--card-2); border-radius: 99px; overflow: hidden; }
+      .prog-row .pbar > div { height: 100%; background: var(--green); border-radius: 99px; }
+      .prog-row .pval { width: 74px; flex: none; text-align: right; font-weight: 700; }
+      .swatches { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+      .swatch { width: 40px; height: 40px; min-height: 40px; border-radius: 50%; border: 3px solid transparent; padding: 0; }
+      .swatch.active { border-color: var(--text); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--text-3); }
+      .month-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 13px; }
+      .month-row .mlbl { width: 92px; flex: none; font-weight: 600; }
+      .month-row .mbar { flex: 1; }
+      .month-row .mpct { width: 44px; text-align: right; font-weight: 700; }
+      .status-pill { display: inline-flex; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+      .status-rest { background: rgba(0,122,255,.14); color: #0071e3; }
+      .status-done { background: var(--green-soft); color: var(--green-dark); }
+      .status-missed { background: rgba(255,59,48,.12); color: var(--red); }
+      .status-today { background: rgba(255,149,0,.16); color: #b25e00; }
+      @media (prefers-color-scheme: dark){ .status-today{ color:#ff9f0a } .status-rest{ color:#64b5ff } }
     </style>
   </head>
   <body>
@@ -380,14 +415,24 @@
         return ["Go to the gym","Take creatine","Drink enough water","Reach daily protein target","Sleep 8 hours","Stretch / mobility"]
           .map(function(n){ return { id: uid(), name: n, days: [0,1,2,3,4,5,6] }; });
       }
+      var ACCENTS = [
+        { name: "Green", value: "#34c759", dark: "#248a3d" },
+        { name: "Blue", value: "#007aff", dark: "#0066d6" },
+        { name: "Orange", value: "#ff9500", dark: "#c93400" },
+        { name: "Purple", value: "#af52de", dark: "#8944ab" },
+        { name: "Pink", value: "#ff2d55", dark: "#d7002e" },
+        { name: "Teal", value: "#5ac8fa", dark: "#0281c8" }
+      ];
       function defaultProfile(name, split) {
         return {
           name: name,
+          accent: "#34c759",
           schedule: split,
           dayLogs: {},
           habits: defaultHabits(),
           habitLog: {},
-          creatine: { enabled: true, time: "09:00", log: {}, lastNotified: "" }
+          creatine: { enabled: true, time: "09:00", log: {}, lastNotified: "", browserNotify: true },
+          settings: { restDefault: 90, restPresets: [30, 60, 90, 120, 180] }
         };
       }
       function manuelSplit() {
@@ -427,16 +472,41 @@
         try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
         catch (e) { toast("Could not save — storage unavailable"); }
       }
+      function migrateProfile(p) {
+        if (!p) return;
+        if (!p.accent) p.accent = "#34c759";
+        if (!p.creatine) p.creatine = { enabled: true, time: "09:00", log: {}, lastNotified: "", browserNotify: true };
+        if (typeof p.creatine.browserNotify !== "boolean") p.creatine.browserNotify = true;
+        if (!p.creatine.log) p.creatine.log = {};
+        if (!p.settings) p.settings = { restDefault: 90, restPresets: [30, 60, 90, 120, 180] };
+        if (!Array.isArray(p.settings.restPresets) || !p.settings.restPresets.length) p.settings.restPresets = [30, 60, 90, 120, 180];
+        if (!p.settings.restDefault) p.settings.restDefault = 90;
+        if (!p.dayLogs) p.dayLogs = {};
+        Object.keys(p.dayLogs).forEach(function(k){
+          var l = p.dayLogs[k];
+          if (!l.setLogs) l.setLogs = {};
+          if (!l.done) l.done = {};
+          if (!l.weights) l.weights = {};
+        });
+      }
+      function migrate() { migrateProfile(state.profiles.manuel); migrateProfile(state.profiles.partner); }
       function load() {
         try {
           var raw = localStorage.getItem(STORE_KEY);
           if (raw) {
             var parsed = JSON.parse(raw);
-            if (parsed && parsed.profiles && parsed.profiles.manuel && parsed.profiles.partner) { state = parsed; return; }
+            if (parsed && parsed.profiles && parsed.profiles.manuel && parsed.profiles.partner) { state = parsed; migrate(); save(); return; }
           }
         } catch (e) { /* fall through to defaults */ }
         state = defaultState();
         save();
+      }
+      function applyAccent() {
+        var p = P(); if (!p) return;
+        var a = ACCENTS.filter(function(x){ return x.value === p.accent; })[0] || ACCENTS[0];
+        var root = document.documentElement.style;
+        root.setProperty("--green", a.value);
+        root.setProperty("--green-dark", a.dark);
       }
       function P() { return state.profiles[state.active]; }
       function otherKey() { return state.active === "manuel" ? "partner" : "manuel"; }
@@ -580,6 +650,74 @@
         for (var i = 0; i < 30; i++) { if (p.creatine.log[keyOf(d)]) n++; d = addDays(d, -1); }
         return n;
       }
+      function isRestDay(p, dateObj) { var s = p.schedule[dowIndex(dateObj)]; return !!(s && s.rest); }
+      function maxWeightForLogEx(p, key, exId, exName) {
+        var l = peekLog(p, key); if (!l) return 0;
+        var best = 0;
+        var sl = (l.setLogs && l.setLogs[exId]) || [];
+        sl.forEach(function(s){ var w = parseFloat(s.w); if (!isNaN(w) && w > best) best = w; });
+        if (!best && l.weights && l.weights[exId]) { var w2 = parseFloat(l.weights[exId]); if (!isNaN(w2)) best = w2; }
+        return best;
+      }
+      function exerciseHistory(p, exName) {
+        // returns [{key, maxWeight, sets:[{w,r}], exId}] newest first, only sessions with data
+        var out = [];
+        Object.keys(p.dayLogs).sort().reverse().forEach(function(k){
+          var l = p.dayLogs[k]; var snap = l.snapshot; if (!snap) return;
+          snap.exercises.forEach(function(e){
+            if (e.name !== exName) return;
+            var mw = maxWeightForLogEx(p, k, e.id, exName);
+            var hasSets = l.setLogs && l.setLogs[e.id] && l.setLogs[e.id].some(function(s){ return s.w !== "" || s.r !== ""; });
+            if (mw > 0 || hasSets || l.weights[e.id]) out.push({ key: k, maxWeight: mw, sets: (l.setLogs && l.setLogs[e.id]) || [], exId: e.id, legacyWeight: l.weights[e.id] || "" });
+          });
+        });
+        return out;
+      }
+      function previousForExercise(p, exName, beforeKey) {
+        var hist = exerciseHistory(p, exName);
+        for (var i = 0; i < hist.length; i++) { if (hist[i].key < beforeKey) return hist[i]; }
+        return null;
+      }
+      function prForExercise(p, exName) {
+        var hist = exerciseHistory(p, exName); var best = null;
+        hist.forEach(function(h){ if (h.maxWeight > 0 && (!best || h.maxWeight > best.maxWeight)) best = h; });
+        return best;
+      }
+      function allPRs(p) {
+        var names = {};
+        p.schedule.forEach(function(d){ d.exercises.forEach(function(e){ names[e.name] = true; }); });
+        Object.keys(p.dayLogs).forEach(function(k){ var s = p.dayLogs[k].snapshot; if (s) s.exercises.forEach(function(e){ names[e.name] = true; }); });
+        var out = [];
+        Object.keys(names).sort().forEach(function(n){ var pr = prForExercise(p, n); if (pr) out.push({ name: n, weight: pr.maxWeight, key: pr.key }); });
+        return out.sort(function(a,b){ return b.weight - a.weight; });
+      }
+      function monthlyStats(p, count) {
+        var out = []; var now = new Date();
+        for (var i = (count || 6) - 1; i >= 0; i--) {
+          var base = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          var y = base.getFullYear(), m = base.getMonth();
+          var daysIn = new Date(y, m + 1, 0).getDate(); var done = 0, due = 0;
+          for (var d = 1; d <= daysIn; d++) {
+            var dt = new Date(y, m, d); if (dt > now) break;
+            var key = keyOf(dt); var hl = p.habitLog[key] || {};
+            habitsDue(p, dt).forEach(function(h){ due++; if (hl[h.id]) done++; });
+          }
+          out.push({ label: MONTHS_S[m] + " " + y, pct: due ? Math.round(100 * done / due) : 0, done: done, due: due });
+        }
+        return out;
+      }
+      function ensureSetLogs(p, key, dayIdx) {
+        var log = dayLog(p, key); if (!log.setLogs) log.setLogs = {};
+        var d = p.schedule[dayIdx]; if (!d) return log;
+        d.exercises.forEach(function(e){
+          if (!log.setLogs[e.id]) {
+            var arr = [];
+            for (var i = 0; i < (e.sets || 3); i++) arr.push({ w: log.weights[e.id] || "", r: "", done: false });
+            log.setLogs[e.id] = arr;
+          }
+        });
+        return log;
+      }
 
       /* ================= UI helpers ================= */
       function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
@@ -648,6 +786,7 @@
         state.active = k; save(); closeSheet(); render();
       }
       function render() {
+        applyAccent();
         renderHeader();
         if (currentTab === "home") renderHome();
         else if (currentTab === "workouts") renderWorkouts();
@@ -656,19 +795,97 @@
       }
 
       /* ---------- HOME ---------- */
+      var expandedSets = {};
+      function toggleSetsPanel(key, exId) { var k = key + "|" + exId; expandedSets[k] = !expandedSets[k]; render(); }
       function exerciseChecklistHTML(p, key, dayIdx, context) {
         var d = p.schedule[dayIdx], log = peekLog(p, key);
         var done = log ? log.done : {};
         if (!d.exercises.length) return '<div class="empty">No exercises yet. Add some in the Workouts tab.</div>';
         return d.exercises.map(function(e){
           var w = log && log.weights[e.id] ? log.weights[e.id] : "";
-          return checkRowHTML({
-            done: !!done[e.id], name: e.name,
-            meta: e.sets + " sets × " + e.reps + " reps" + (e.notes ? " · " + e.notes : ""),
-            onclick: "toggleExercise('" + key + "'," + dayIdx + ",'" + e.id + "')",
-            right: '<input class="weight-input" type="text" inputmode="decimal" placeholder="kg" value="' + esc(w) + '" onchange="setWeight(\'' + key + "'," + dayIdx + ",'" + e.id + '\',this.value)" aria-label="Weight for ' + esc(e.name) + '">'
-          });
+          var prev = previousForExercise(p, e.name, key);
+          var pr = prForExercise(p, e.name);
+          var curMax = log ? maxWeightForLogEx(p, key, e.id, e.name) : 0;
+          var isPR = pr && curMax > 0 && curMax >= pr.maxWeight && key >= pr.key;
+          var meta = e.sets + " sets × " + e.reps + " reps" + (e.notes ? " · " + e.notes : "");
+          var sub = "";
+          if (prev) sub = '<div class="last-badge" style="margin-left:40px">Last time (' + prettyDate(prev.key) + '): ' + (prev.maxWeight ? prev.maxWeight + ' kg top set' : esc(prev.legacyWeight || '—')) + (pr ? ' · PR ' + pr.maxWeight + ' kg' : '') + (isPR ? ' · <strong style="color:#ff9500">New PR today!</strong>' : '') + '</div>';
+          else if (pr) sub = '<div class="last-badge" style="margin-left:40px">PR: ' + pr.maxWeight + ' kg on ' + prettyDate(pr.key) + (isPR ? ' · <strong style="color:#ff9500">Matched today</strong>' : '') + '</div>';
+          var panelKey = key + "|" + e.id;
+          var showSets = !!expandedSets[panelKey];
+          var setsHTML = "";
+          if (showSets) {
+            var slog = (log && log.setLogs && log.setLogs[e.id]) || null;
+            if (!slog) { var tmp = []; for (var si = 0; si < (e.sets || 3); si++) tmp.push({ w: w, r: "", done: false }); slog = tmp; }
+            setsHTML = '<div class="set-table"><div class="set-row" style="margin-bottom:4px"><span class="s-lbl">Set</span><span class="s-lbl">kg</span><span class="s-lbl">Reps</span><span></span></div>' +
+              slog.map(function(s, idx){
+                return '<div class="set-row"><span class="s-lbl">' + (idx + 1) + '</span>' +
+                  '<input type="text" inputmode="decimal" placeholder="kg" value="' + esc(s.w) + '" onchange="setSetField(\'' + key + '\',' + dayIdx + ',\'' + e.id + '\',' + idx + ',\'w\',this.value)" aria-label="Set ' + (idx + 1) + ' weight">' +
+                  '<input type="text" inputmode="numeric" placeholder="reps" value="' + esc(s.r) + '" onchange="setSetField(\'' + key + '\',' + dayIdx + ',\'' + e.id + '\',' + idx + ',\'r\',this.value)" aria-label="Set ' + (idx + 1) + ' reps">' +
+                  '<button class="set-done' + (s.done ? " done" : "") + '" onclick="toggleSetDone(\'' + key + '\',' + dayIdx + ',\'' + e.id + '\',' + idx + ')" aria-label="Mark set done">' + ICON_CHECK + '</button></div>';
+              }).join("") + '<div class="small-note" style="margin-top:6px">Tip: tap ✓ per set, then start the rest timer below.</div></div>';
+          }
+          return '<div style="border-bottom:1px solid var(--sep)">' +
+            checkRowHTML({
+              done: !!done[e.id], name: e.name,
+              meta: meta,
+              onclick: "toggleExercise('" + key + "'," + dayIdx + ",'" + e.id + "')",
+              right: '<input class="weight-input" type="text" inputmode="decimal" placeholder="kg" value="' + esc(w) + '" onchange="setWeight(\'' + key + "'," + dayIdx + ",'" + e.id + '\',this.value)" aria-label="Weight for ' + esc(e.name) + '">'
+            }) + sub +
+            '<div style="margin:2px 0 8px 40px"><button class="btn small" onclick="toggleSetsPanel(\'' + key + '\',\'' + e.id + '\')">' + (showSets ? "Hide sets" : "Log sets (" + (e.sets || 3) + ")") + '</button></div>' +
+            setsHTML + '</div>';
         }).join("");
+      }
+      function setSetField(key, dayIdx, exId, idx, field, val) {
+        var p = P(); snapshotIfNeeded(p, key, dayIdx); var log = ensureSetLogs(p, key, dayIdx);
+        if (!log.setLogs[exId][idx]) log.setLogs[exId][idx] = { w: "", r: "", done: false };
+        log.setLogs[exId][idx][field] = val.trim();
+        // keep legacy weight = heaviest set for history compatibility
+        var best = 0; log.setLogs[exId].forEach(function(s){ var w = parseFloat(s.w); if (!isNaN(w) && w > best) best = w; });
+        if (best) log.weights[exId] = String(best);
+        save();
+      }
+      function toggleSetDone(key, dayIdx, exId, idx) {
+        var p = P(); snapshotIfNeeded(p, key, dayIdx); var log = ensureSetLogs(p, key, dayIdx);
+        var s = log.setLogs[exId][idx]; s.done = !s.done;
+        var all = log.setLogs[exId].every(function(x){ return x.done; });
+        if (all) log.done[exId] = true;
+        syncWorkoutDone(p, key, dayIdx); save(); render();
+        if (s.done) toast("Set done — rest timer ready below");
+      }
+      /* ----- Rest timer ----- */
+      var timerTotal = 90, timerLeft = 90, timerId = null, timerRunning = false;
+      function fmtTime(s) { var m = Math.floor(s / 60), ss = s % 60; return m + ":" + (ss < 10 ? "0" : "") + ss; }
+      function restTimerHTML(p) {
+        var presets = (p.settings && p.settings.restPresets) || [30, 60, 90, 120, 180];
+        return '<div class="card"><h2>Rest timer</h2><div class="sub">Between sets. Pick a duration, tap Start — it beeps when time is up.</div>' +
+          '<div class="timer-display" id="timerDisplay">' + fmtTime(timerLeft) + '</div>' +
+          '<div class="timer-presets">' + presets.map(function(s){ return '<button class="' + (timerTotal === s ? "active" : "") + '" onclick="setRestDuration(' + s + ')">' + s + 's</button>'; }).join("") + '</div>' +
+          '<div style="display:flex;gap:8px"><button class="btn primary" style="flex:1" onclick="toggleRestTimer()">' + (timerRunning ? "Pause" : "Start") + '</button><button class="btn" style="flex:1" onclick="resetRestTimer()">Reset</button></div>' +
+          '<div class="field" style="margin-top:12px;margin-bottom:0"><label for="customRest">Custom rest (seconds) — becomes your default</label><input type="number" id="customRest" min="5" max="600" value="' + esc(p.settings ? p.settings.restDefault : 90) + '" onchange="setCustomRest(this.value)"></div></div>';
+      }
+      function setRestDuration(s) { timerTotal = s; timerLeft = s; stopTimerTick(); render(); }
+      function setCustomRest(v) { var s = Math.max(5, Math.min(600, parseInt(v, 10) || 90)); var p = P(); p.settings.restDefault = s; if (p.settings.restPresets.indexOf(s) === -1) { p.settings.restPresets.push(s); p.settings.restPresets.sort(function(a,b){ return a - b; }); } timerTotal = s; timerLeft = s; save(); render(); toast("Default rest set to " + s + "s"); }
+      function stopTimerTick() { if (timerId) clearInterval(timerId); timerId = null; timerRunning = false; }
+      function toggleRestTimer() {
+        if (timerRunning) { stopTimerTick(); render(); return; }
+        if (timerLeft <= 0) timerLeft = timerTotal;
+        timerRunning = true; render();
+        timerId = setInterval(function(){
+          timerLeft--;
+          var el = document.getElementById("timerDisplay"); if (el) el.textContent = fmtTime(Math.max(0, timerLeft));
+          if (timerLeft <= 0) { stopTimerTick(); beep(); toast("Rest over — next set!"); render(); }
+        }, 1000);
+      }
+      function resetRestTimer() { stopTimerTick(); timerLeft = timerTotal; render(); }
+      function beep() {
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+          var ctx = new AC(); var o = ctx.createOscillator(); var g = ctx.createGain();
+          o.connect(g); g.connect(ctx.destination); o.frequency.value = 880; g.gain.value = 0.12;
+          o.start(); setTimeout(function(){ o.stop(); ctx.close(); }, 450);
+          if (navigator.vibrate) navigator.vibrate(200);
+        } catch (e) {}
       }
       function toggleExercise(key, dayIdx, exId) {
         var p = P();
@@ -730,6 +947,7 @@
           html += '<div class="field" style="margin:14px 0 0"><label for="todayNotes">Workout notes</label><textarea id="todayNotes" placeholder="How did it feel?" onchange="setDayNotes(\'' + key + '\',' + di + ',this.value)">' + esc(log ? log.notes : "") + '</textarea></div>';
         }
         html += '</div>';
+        if (!d.rest) html += restTimerHTML(p);
 
         // Creatine card
         var taken = !!p.creatine.log[key];
@@ -808,7 +1026,17 @@
             (i === todayIdx ? '<span class="pill today-pill">Today</span>' : (log && log.workoutDone ? '<span class="pill green">Done</span>' : "")) +
             '</div></div>';
         });
-        html += '<p class="small-note" style="margin:2px 4px 0">Tap a day to edit its workout, reorder exercises, move it to another day, or log this week\'s session.</p>';
+        html += '<p class="small-note" style="margin:2px 4px 0">Tap a day to edit its workout, reorder exercises, move it to another day, or log this week\'s session — including weight &amp; reps for every set.</p>';
+
+        // Personal records + progression
+        var prs = allPRs(p);
+        html += '<div class="section-label">Personal records</div><div class="card">';
+        if (!prs.length) html += '<div class="empty">No records yet. Log a weight for an exercise and your best lift will appear here.</div>';
+        else html += prs.slice(0, 12).map(function(r){ return '<div class="check-row"><div class="check-main"><div class="check-name">' + esc(r.name) + '<span class="pr-badge">PR</span></div><div class="check-meta">' + prettyDate(r.key) + '</div></div><strong>' + r.weight + ' kg</strong></div>'; }).join("");
+        html += '</div>';
+        var exNames = []; var seenN = {};
+        p.schedule.forEach(function(dd){ dd.exercises.forEach(function(e){ if (!seenN[e.name]) { seenN[e.name] = true; exNames.push(e.name); } }); });
+        html += '<div class="section-label">Progression</div><div class="card"><div class="field"><label for="progEx">Exercise</label><select id="progEx" onchange="renderWorkoutsProg(this.value)">' + exNames.map(function(n){ return '<option value="' + esc(n) + '"' + (window._progEx === n ? " selected" : "") + '>' + esc(n) + '</option>'; }).join("") + '</select></div><div id="progBody">' + progressionHTML(p, window._progEx || exNames[0]) + '</div></div>';
 
         // History
         html += '<div class="section-label">Workout history</div><div class="card">';
@@ -829,13 +1057,27 @@
         document.getElementById("view-workouts").innerHTML = html;
       }
 
+      function progressionHTML(p, exName) {
+        if (!exName) return '<div class="empty">Add an exercise to your schedule first.</div>';
+        var hist = exerciseHistory(p, exName).slice(0, 6).reverse();
+        if (!hist.length) return '<div class="empty">No logged weights for ' + esc(exName) + ' yet. Log sets on Home and progression will chart here.</div>';
+        var max = Math.max.apply(null, hist.map(function(h){ return h.maxWeight || 0; }).concat([1]));
+        return hist.map(function(h){
+          return '<div class="prog-row"><span class="pdate">' + prettyDate(h.key).slice(5) + '</span><span class="pbar"><div style="width:' + Math.round(100 * (h.maxWeight || 0) / max) + '%"></div></span><span class="pval">' + (h.maxWeight ? h.maxWeight + ' kg' : '—') + '</span></div>';
+        }).join("") + '<div class="small-note">Top-set weight per session, oldest → newest. PR: ' + (prForExercise(p, exName) ? prForExercise(p, exName).maxWeight + ' kg' : '—') + '</div>';
+      }
+      function renderWorkoutsProg(v) { window._progEx = v; var el = document.getElementById("progBody"); if (el) el.innerHTML = progressionHTML(P(), v); }
       function openHistoryDetail(key) {
         var p = P(), l = peekLog(p, key);
         if (!l) return;
         var snap = l.snapshot || { name: p.schedule[dowIndex(parseKey(key))].name, exercises: p.schedule[dowIndex(parseKey(key))].exercises };
         var rows = snap.exercises.map(function(e){
           var done = !!l.done[e.id], w = l.weights[e.id];
-          return '<li>' + (done ? "✓ " : "— ") + esc(e.name) + ' <span class="muted">(' + e.sets + ' × ' + esc(e.reps) + ')' + (w ? ' · ' + esc(w) + ' kg' : '') + '</span></li>';
+          var setsTxt = "";
+          var sl = (l.setLogs && l.setLogs[e.id]) || [];
+          var logged = sl.filter(function(s){ return s.w !== "" || s.r !== ""; });
+          if (logged.length) setsTxt = '<br><span class="muted" style="margin-left:18px">Sets: ' + logged.map(function(s, i){ return (i + 1) + ': ' + (s.w || "—") + 'kg×' + (s.r || "—"); }).join(" · ") + '</span>';
+          return '<li>' + (done ? "✓ " : "— ") + esc(e.name) + ' <span class="muted">(' + e.sets + ' × ' + esc(e.reps) + ')' + (w ? ' · top ' + esc(w) + ' kg' : '') + '</span>' + setsTxt + '</li>';
         }).join("");
         openSheet('<h2>' + esc(snap.name) + '</h2><div class="sub">' + prettyDate(key) + ' · ' + (l.workoutDone ? "Completed" : "Partially completed") + '</div>' +
           (snap.exercises.length ? '<ul class="detail-list" style="margin:0;padding-left:18px">' + rows + '</ul>' : '<p class="muted">No exercises recorded.</p>') +
@@ -947,7 +1189,10 @@
           statTile(activeDays(p), "Active days") +
           statTile(monthHabitPct(p) + "%", "This month") +
           statTile(ws.habitPct + "%", "This week") +
-          '</div></div>';
+          '</div>' +
+          '<div class="section-label" style="margin-left:0">Monthly completion</div>' +
+          monthlyStats(p, 6).map(function(m){ return '<div class="month-row"><span class="mlbl">' + esc(m.label) + '</span><span class="mbar bar"><div style="width:' + m.pct + '%"></div></span><span class="mpct">' + m.pct + '%</span></div><div class="small-note" style="margin:-4px 0 8px">' + m.done + ' of ' + m.due + ' habits due</div>'; }).join("") +
+          '<p class="small-note">Streak = consecutive days with at least one habit done. Rest days (outlined squares) never count as missed workouts.</p></div>';
 
         // Graph / calendar
         html += '<div class="card"><div class="card-head"><div><h2>Consistency</h2><div class="sub">' + totalHabitsDone(p) + ' habits completed in the last year</div></div>' +
@@ -984,13 +1229,14 @@
             var isFuture = d > today && key !== todayKey();
             var dueCount = habitsDue(p, d).length;
             var lvl = isFuture ? 0 : levelFor(habitRatio(p, key), dueCount > 0);
-            html += '<button class="cell l' + lvl + (isFuture ? " future" : "") + (selectedDayKey === key ? " selected" : "") + '" ' +
+            var wlog = peekLog(p, key); var restCls = isRestDay(p, d) ? " rest-day" : (!isFuture && d < today && !isRestDay(p, d) && !(wlog && wlog.workoutDone) && p.schedule[dowIndex(d)].exercises.length ? " missed" : "");
+            html += '<button class="cell l' + lvl + restCls + (isFuture ? " future" : "") + (selectedDayKey === key ? " selected" : "") + '" ' +
               (isFuture ? "disabled" : 'onclick="selectDay(\'' + key + '\')"') +
               ' title="' + prettyDate(key) + '" aria-label="' + prettyDate(key) + '"></button>';
           }
         }
         html += '</div></div>';
-        html += '<div class="legend">Less <span class="cell l0"></span><span class="cell l1"></span><span class="cell l2"></span><span class="cell l3"></span><span class="cell l4"></span> More</div>';
+        html += '<div class="legend">Less <span class="cell l0"></span><span class="cell l1"></span><span class="cell l2"></span><span class="cell l3"></span><span class="cell l4"></span> More</div><div class="small-note" style="margin-top:6px;text-align:right">Outlined = scheduled rest day · Red outline = workout day not completed</div>';
         return html;
       }
       function calendarHTML(p) {
@@ -1005,7 +1251,7 @@
           var d = addDays(start, i), key = keyOf(d);
           var lvl = levelFor(habitRatio(p, key), habitsDue(p, d).length > 0);
           var isFuture = d > new Date() && key !== todayKey();
-          html += '<button class="cal-day l' + lvl + (d.getMonth() !== m ? " other" : "") + (key === todayKey() ? " today" : "") + (selectedDayKey === key ? " selected" : "") + '" ' +
+          html += '<button class="cal-day l' + lvl + (isRestDay(p, d) ? " rest-day" : "") + (d.getMonth() !== m ? " other" : "") + (key === todayKey() ? " today" : "") + (selectedDayKey === key ? " selected" : "") + '" ' +
             (isFuture ? "disabled" : 'onclick="selectDay(\'' + key + '\')"') + '>' + d.getDate() + '</button>';
         }
         return html + '</div>';
@@ -1024,8 +1270,17 @@
         var d = parseKey(key), due = habitsDue(p, d), hl = p.habitLog[key] || {};
         var doneList = p.habits.filter(function(h){ return hl[h.id]; });
         var isToday = key === todayKey(), isFuture = d > new Date();
+        var sched = p.schedule[dowIndex(d)]; var wlog2 = peekLog(p, key);
+        var statusPill = "";
+        if (sched && sched.rest) statusPill = '<span class="status-pill status-rest">Rest day</span>';
+        else if (wlog2 && wlog2.workoutDone) statusPill = '<span class="status-pill status-done">Workout completed</span>';
+        else if (isToday) statusPill = '<span class="status-pill status-today">Today — in progress</span>';
+        else if (!isFuture) statusPill = '<span class="status-pill status-missed">Workout not completed</span>';
+        else statusPill = '<span class="status-pill">Scheduled</span>';
+        var pctDue = due.length ? Math.round(100 * doneList.filter(function(h){ return due.indexOf(h) !== -1; }).length / due.length) : 0;
         var html = '<div style="border-top:1px solid var(--sep);margin-top:14px;padding-top:12px">' +
-          '<div style="font-weight:700;font-size:15px">' + prettyDate(key) + '</div>';
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div style="font-weight:700;font-size:15px">' + prettyDate(key) + '</div>' + statusPill + '</div>' +
+          '<div class="check-meta" style="margin-top:6px">' + (sched ? esc(sched.rest ? "Rest day" : sched.name) : "") + ' · Habits ' + doneList.length + ' done' + (due.length ? ' (' + pctDue + '% of due)' : '') + '</div><div class="bar" style="margin-top:6px"><div style="width:' + pctDue + '%"></div></div>';
         if (!doneList.length) html += '<div class="check-meta" style="margin-top:3px">No habits completed this day.</div>';
         html += doneList.map(function(h){ return '<div class="check-meta" style="margin-top:3px">✓ ' + esc(h.name) + '</div>'; }).join("");
         if (p.creatine.log[key]) html += '<div class="check-meta" style="margin-top:3px">✓ Creatine taken</div>';
@@ -1111,29 +1366,37 @@
           '<div class="bar"><div style="width:' + ws.habitPct + '%"></div></div></div></div>';
 
         // Creatine settings
-        html += '<div class="card"><h2 style="margin-bottom:4px">Creatine reminder</h2><div class="sub" style="margin-bottom:6px">Settings for ' + esc(p.name) + ' only.</div>' +
+        html += '<div class="card"><h2 style="margin-bottom:4px">Creatine reminder</h2><div class="sub" style="margin-bottom:6px">Settings for ' + esc(p.name) + ' only — the other profile has its own time.</div>' +
           '<div class="toggle-row"><div><div style="font-weight:600">Daily reminder</div><div class="small-note">Show an in-app reminder after the set time until creatine is marked.</div></div>' +
           '<label class="switch"><input type="checkbox" ' + (p.creatine.enabled ? "checked" : "") + ' onchange="setCreatineEnabled(this.checked)"><span class="track"></span></label></div>' +
-          '<div class="field" style="margin-top:12px"><label for="creatineTime">Reminder time</label><input type="time" id="creatineTime" value="' + esc(p.creatine.time) + '" onchange="setCreatineTime(this.value)"></div>' +
+          '<div class="toggle-row"><div><div style="font-weight:600">Browser notifications</div><div class="small-note">Also try a system notification at the reminder time (see limits below).</div></div>' +
+          '<label class="switch"><input type="checkbox" ' + (p.creatine.browserNotify ? "checked" : "") + ' onchange="setBrowserNotify(this.checked)"><span class="track"></span></label></div>' +
+          '<div class="field" style="margin-top:12px"><label for="creatineTime">Reminder time for ' + esc(p.name) + '</label><input type="time" id="creatineTime" value="' + esc(p.creatine.time) + '" onchange="setCreatineTime(this.value)"></div>' +
           '<div class="check-meta">Consistency: ' + creatineLast30(p) + ' of the last 30 days · Total days taken: ' + Object.keys(p.creatine.log).length + '</div>' +
           '<div style="margin-top:12px"><button class="btn block" onclick="requestNotifications()">Enable browser notifications</button></div>' +
-          '<p class="small-note" style="margin-top:10px">Notification status: <strong>' + esc(notifState) + '</strong>. Browser notifications can only appear while this page is open in your browser — iOS and most browsers cannot guarantee scheduled notifications for a web page, and a Home Screen web app cannot run in the background. The in-app reminder above always works when you open the app; nothing here pretends a notification was scheduled when the browser can\'t guarantee one.</p></div>';
+          '<p class="small-note" style="margin-top:10px">Notification status: <strong>' + esc(notifState) + '</strong>.</p>' +
+          '<div class="banner" style="margin-top:10px;margin-bottom:0"><div><strong>How notifications work here — honestly.</strong><br>• On desktop / Android Chrome with permission granted, this page fires a real notification at your time <em>while the page is open</em> (checked every 30 seconds).<br>• On iPhone Safari in a normal tab, Apple does not let web pages schedule background notifications at all.<br>• Added to the Home Screen on iOS 16.4+, web apps can receive push — but only from a server, and this app has no server by design, so no push is sent.<br>• The banner on Home after your reminder time is the reliable fallback and always works when you open the app. Nothing here claims a notification was scheduled when the browser can\'t guarantee one.</div></div></div>';
 
-        // Display name
-        html += '<div class="card"><h2 style="margin-bottom:10px">Profile name</h2>' +
+        // Display name + accent
+        html += '<div class="card"><h2 style="margin-bottom:10px">Profile</h2>' +
           '<div class="field" style="margin-bottom:10px"><label for="profileName">Display name</label><input type="text" id="profileName" value="' + esc(p.name) + '"></div>' +
           '<button class="btn block" onclick="saveProfileName()">Save name</button>' +
-          '<p class="small-note" style="margin-top:10px">Appearance follows your device\'s light / dark mode setting automatically.</p></div>';
+          '<div class="field" style="margin-top:16px;margin-bottom:0"><label>Accent colour for ' + esc(p.name) + ' (only this profile)</label><div class="swatches">' +
+          ACCENTS.map(function(a){ return '<button class="swatch' + (p.accent === a.value ? " active" : "") + '" style="background:' + a.value + '" onclick="setAccent(\'' + a.value + '\')" aria-label="' + a.name + '" title="' + a.name + '"></button>'; }).join("") +
+          '</div><div class="small-note" style="margin-top:6px">Buttons, rings, streaks and the active tab use this colour for this profile. The habit graph keeps its green scale so levels stay comparable.</div></div>' +
+          '<p class="small-note" style="margin-top:10px">Light / dark follows your device setting automatically. All data stays fully separate per profile.</p></div>';
 
         // Data
-        html += '<div class="card"><h2 style="margin-bottom:4px">Your data</h2><div class="sub" style="margin-bottom:12px">Everything is stored only in this browser (localStorage) — no account, no server. Export a backup before switching devices or clearing browser data.</div>' +
-          '<button class="btn block" onclick="exportData()">Export backup (JSON)</button>' +
-          '<button class="btn block" style="margin-top:10px" onclick="document.getElementById(\'importFile\').click()">Import backup…</button>' +
+        html += '<div class="card"><h2 style="margin-bottom:4px">Backup</h2><div class="sub" style="margin-bottom:12px">Stored only in this browser (localStorage) — no account, no server, works on GitHub Pages. Export includes BOTH profiles: schedules, habits, history, set logs, PR data and settings. Import validates the file and asks before overwriting anything.</div>' +
+          '<button class="btn primary block" onclick="exportData()">Export Data</button>' +
+          '<button class="btn block" style="margin-top:10px" onclick="document.getElementById(\'importFile\').click()">Import Data…</button>' +
           '<button class="btn danger block" style="margin-top:10px" onclick="askResetProfile()">Reset ' + esc(p.name) + '\'s data</button>' +
           '<button class="btn danger block" style="margin-top:10px" onclick="askResetAll()">Reset everything</button></div>';
 
         document.getElementById("view-profile").innerHTML = html;
       }
+      function setAccent(v) { P().accent = v; save(); render(); toast("Accent colour saved"); }
+      function setBrowserNotify(v) { P().creatine.browserNotify = v; save(); render(); }
       function setCreatineEnabled(v) { P().creatine.enabled = v; save(); render(); }
       function setCreatineTime(v) { if (v) { P().creatine.time = v; save(); render(); toast("Reminder set to " + v); } }
       function saveProfileName() {
@@ -1149,7 +1412,8 @@
         });
       }
       function exportData() {
-        var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        var payload = JSON.parse(JSON.stringify(state)); payload.app = "gym-habit-tracker"; payload.version = 2; payload.exportedAt = new Date().toISOString();
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
         var a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
         a.download = "gym-habit-tracker-backup-" + todayKey() + ".json";
@@ -1183,8 +1447,10 @@
       var pendingImport = null;
       function doImport() {
         if (!pendingImport) return;
+        delete pendingImport.app; delete pendingImport.version; delete pendingImport.exportedAt;
         state = pendingImport;
         if (state.active !== "manuel" && state.active !== "partner") state.active = "manuel";
+        migrate();
         pendingImport = null;
         save(); closeSheet(); render(); toast("Backup imported");
       }
@@ -1216,7 +1482,7 @@
       /* ---------- Creatine notification check ---------- */
       function checkCreatineNotification() {
         var p = P();
-        if (!p.creatine.enabled) return;
+        if (!p.creatine.enabled || !p.creatine.browserNotify) return;
         if (!("Notification" in window) || Notification.permission !== "granted") return;
         var key = todayKey();
         if (p.creatine.log[key] || p.creatine.lastNotified === key) return;
